@@ -37,30 +37,31 @@ function buildSgrCodes(cell: IBufferCell): string[] {
   return codes;
 }
 
-export function serializeTerminalSelection(terminal: Terminal): string {
-  const pos = terminal.getSelectionPosition();
-  if (!pos) {
-    return terminal.getSelection().replace(/\r\n/g, '\n').replace(/\n+$/, '');
-  }
-
+export function serializeTerminalRows(
+  terminal: Terminal,
+  startY: number,
+  endY: number,
+  startX = 0,
+  endX?: number,
+): string {
   const buf = terminal.buffer.active;
   const lines: string[] = [];
-  const reusableCell = buf.getLine(pos.start.y)?.getCell(0);
+  const reusableCell = buf.getLine(startY)?.getCell(0);
 
-  for (let y = pos.start.y; y <= pos.end.y; y++) {
+  for (let y = startY; y <= endY; y++) {
     const line = buf.getLine(y);
     if (!line) {
       lines.push('');
       continue;
     }
 
-    const startCol = y === pos.start.y ? pos.start.x : 0;
-    const endCol = y === pos.end.y ? Math.min(pos.end.x, line.length) : line.length;
+    const rowStart = y === startY ? startX : 0;
+    const rowEnd = y === endY && endX !== undefined ? Math.min(endX, line.length) : line.length;
 
     let out = '';
     let activeSgr = '';
 
-    for (let x = startCol; x < endCol; x++) {
+    for (let x = rowStart; x < rowEnd; x++) {
       const cell = line.getCell(x, reusableCell);
       if (!cell) break;
       if (cell.getWidth() === 0) continue;
@@ -95,4 +96,43 @@ export function serializeTerminalSelection(terminal: Terminal): string {
   }
 
   return lines.join('\n');
+}
+
+export function serializeTerminalSelection(terminal: Terminal): string {
+  const pos = terminal.getSelectionPosition();
+  if (!pos) {
+    return terminal.getSelection().replace(/\r\n/g, '\n').replace(/\n+$/, '');
+  }
+
+  let startX = pos.start.x;
+  if (pos.start.y < pos.end.y && startX > 0) {
+    const firstLine = terminal.buffer.active.getLine(pos.start.y);
+    if (firstLine) {
+      let onlyLeadingSpaces = true;
+      for (let x = 0; x < startX; x++) {
+        const ch = firstLine.getCell(x)?.getChars() ?? '';
+        if (ch !== '' && ch !== ' ') {
+          onlyLeadingSpaces = false;
+          break;
+        }
+      }
+      if (onlyLeadingSpaces) {
+        startX = 0;
+      }
+    }
+  }
+
+  return serializeTerminalRows(terminal, pos.start.y, pos.end.y, startX, pos.end.x);
+}
+
+export function serializeRecentTerminalLines(terminal: Terminal, maxLines: number): string {
+  const buf = terminal.buffer.active;
+  let lastRow = Math.min(buf.length - 1, buf.baseY + buf.cursorY);
+  while (lastRow > 0) {
+    const line = buf.getLine(lastRow);
+    if (line && line.translateToString(true).trim() !== '') break;
+    lastRow--;
+  }
+  const firstRow = Math.max(0, lastRow - maxLines + 1);
+  return serializeTerminalRows(terminal, firstRow, lastRow);
 }

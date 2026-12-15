@@ -11,8 +11,9 @@ test('parseCodeBlockProfile extracts profile name from fence info line', () => {
   assert.equal(parseCodeBlockProfile('```vault-terminal'), undefined);
 });
 
-test('renderAnsiToHtml converts ANSI codes to spans and escapes raw HTML', () => {
-  const html = renderAnsiToHtml('\x1b[31mred\x1b[0m <script>alert(1)</script>');
+test('renderAnsiToHtml converts ANSI codes to spans, expands CSI C, and escapes raw HTML', () => {
+  const html = renderAnsiToHtml('\x1b[4C\x1b[31mred\x1b[0m <script>alert(1)</script>');
+  assert.ok(html.startsWith('    <span'));
   assert.match(html, /ansi-red-fg/);
   assert.ok(!html.includes('<script>'));
   assert.ok(html.includes('&lt;script&gt;'));

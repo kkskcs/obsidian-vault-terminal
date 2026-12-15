@@ -447,6 +447,7 @@ pre.vault-terminal-codeblock {
   font-family: var(--vt-font-family, var(--font-monospace));
   font-size: var(--vt-font-size, var(--font-ui-small));
   line-height: var(--vt-line-height, 1.4);
+  white-space: pre;
 }
 
 .markdown-rendered pre.vault-terminal-codeblock code,
@@ -456,6 +457,7 @@ pre.vault-terminal-codeblock code {
   font-family: inherit;
   font-size: inherit;
   line-height: inherit;
+  white-space: pre;
   padding: 0;
 }
 
