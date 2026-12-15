@@ -850,12 +850,11 @@ obsidian-vault-terminal/
 │   ├── ui/
 │   │   ├── toolbar.ts          # 액션 버튼 툴바
 │   │   ├── settingsTab.ts      # 설정 탭 코디네이터
-│   │   ├── settings/           # 설정 탭별 모듈 (general, profile, toolbar, snippets, runtime, about, shared)
-│   │   ├── modals.ts           # 설정 편집/확인/입력 모달
-│   │   ├── actionModals.ts     # 스니펫/액션 편집 모달
-│   │   ├── terminalModals.ts   # 터미널 시스템 버튼 팝업 모달
-│   │   ├── dialog.ts           # 파라미터/런타임 다이얼로그
-│   │   ├── iconRegistry.ts     # 설정/툴바 아이콘 정의
+│   │   ├── settings/           # 설정 탭별 모듈 (general, profile, runtime, about, shared)
+│   │   ├── modals.ts           # 설정 편집/확인 모달
+│   │   ├── terminalModals.ts   # 터미널 팝업 모달 (Env, Profile, Capture lines)
+│   │   ├── dialog.ts           # 런타임 안내 다이얼로그
+│   │   ├── iconRegistry.ts     # 커스텀 SVG 아이콘 정의
 │   │   └── links.ts            # 외부 링크 상수
 │   ├── terminal/
 │   │   ├── terminal.ts         # xterm.js 래퍼 + PTY 연결
@@ -863,15 +862,10 @@ obsidian-vault-terminal/
 │   │   ├── pythonRuntime.ts    # Python/pywinpty runtime 상태 확인
 │   │   ├── pythonCandidates.ts # OS별 Python/쉘/로케일 해석
 │   │   ├── shellEscape.ts      # OS/쉘별 경로 이스케이프 및 Obsidian URI 파싱
-│   │   ├── history.ts          # 터미널 입력 히스토리 캡처 및 저장
 │   │   ├── codeBlockRenderer.ts # vault-terminal 코드블록 정적 렌더러
 │   │   └── links.ts            # 링크 감지/렌더링
-│   ├── actions/
-│   │   ├── actionRegistry.ts   # 액션 등록/관리
-│   │   └── templateEngine.ts   # 템플릿 치환
 │   ├── config/
 │   │   ├── configManager.ts    # 설정 로드/저장
-│   │   ├── builtinSnippets.ts  # 내장 스니펫 (wikilink-rule 등)
 │   │   └── themeConstants.ts   # 기본 프로필 및 ANSI 팔레트 상수
 │   └── utils/
 │       ├── fonts.ts            # 크로스 플랫폼 모노스페이스 폰트 목록

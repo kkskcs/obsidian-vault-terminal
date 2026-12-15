@@ -1,6 +1,5 @@
 import { FileSystemAdapter, Platform, Plugin, WorkspaceLeaf } from 'obsidian';
 import * as path from 'path';
-import { ActionRegistry } from './actions/actionRegistry';
 import { ConfigManager } from './config/configManager';
 import { renderVaultTerminalCodeBlock } from './terminal/codeBlockRenderer';
 import { TERMINAL_VIEW_TYPE, TerminalView } from './terminal/terminal';
@@ -16,7 +15,6 @@ import {
 
 export default class VaultTerminalPlugin extends Plugin {
   private configManager!: ConfigManager;
-  private actionRegistry!: ActionRegistry;
   private settingTab!: VaultTerminalSettingTab;
   private terminalLeafHistory: string[] = [];
   private static readonly DEFAULT_OPEN_BEHAVIOR = {
@@ -36,12 +34,11 @@ export default class VaultTerminalPlugin extends Plugin {
     this.configManager = new ConfigManager(this.app, this);
     await this.configManager.load();
     void ensureFontLoaded(pluginDir, this.configManager.get().terminalOptions?.fontFamily);
-    this.actionRegistry = new ActionRegistry(this.app, this.configManager);
 
     this.registerView(
       TERMINAL_VIEW_TYPE,
       (leaf) =>
-        new TerminalView(leaf, pluginDir, this.configManager, this.actionRegistry, () => this.openRuntimeSettings()),
+        new TerminalView(leaf, pluginDir, this.configManager, () => this.openRuntimeSettings()),
     );
 
     this.addRibbonIcon('square-terminal', 'Vault Terminal', () => this.activateView());
@@ -52,23 +49,40 @@ export default class VaultTerminalPlugin extends Plugin {
       callback: () => this.activateView(),
     });
 
+    this.addCommand({
+      id: 'insert-note-path',
+      name: 'Insert current note path to terminal',
+      callback: () => this.getActiveView()?.insertCurrentNotePath(),
+    });
+
+    this.addCommand({
+      id: 'send-selection-to-terminal',
+      name: 'Send selected text to terminal',
+      callback: () => this.getActiveView()?.sendSelectionToTerminal(),
+    });
+
+    this.addCommand({
+      id: 'send-note-to-terminal',
+      name: 'Send current note content to terminal',
+      callback: () => {
+        void this.getActiveView()?.sendNoteContentToTerminal();
+      },
+    });
+
+    this.addCommand({
+      id: 'capture-terminal-to-note',
+      name: 'Capture terminal output to note',
+      callback: () => {
+        void this.getActiveView()?.captureOutputToNote();
+      },
+    });
+
     this.settingTab = new VaultTerminalSettingTab(this.app, this, this.configManager);
     this.addSettingTab(this.settingTab);
-
-    this.syncActionCommands();
-    this.register(this.configManager.onChanged(() => this.syncActionCommands()));
 
     this.registerMarkdownCodeBlockProcessor('vault-terminal', (source, el, ctx) => {
       renderVaultTerminalCodeBlock(source, el, ctx, this.configManager);
     });
-  }
-
-  private syncActionCommands(): void {
-    this.actionRegistry.syncCommands(
-      this.manifest.id,
-      (id, name, callback) => this.addCommand({ id, name, callback }),
-      (text, opts) => this.getActiveView()?.sendToTerminal(text, opts),
-    );
   }
 
   onunload(): void {

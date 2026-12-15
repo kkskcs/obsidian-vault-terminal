@@ -1,53 +1,7 @@
 import { App, FileSystemAdapter, Notice } from 'obsidian';
 import * as os from 'os';
 import { machineIdSync } from 'node-machine-id';
-import { getBuiltinSnippets } from './builtinSnippets';
 import { DEFAULT_PROFILE_NAME } from './themeConstants';
-
-export interface SnippetDef {
-  id: string;
-  label: string;
-  description?: string;
-  template: string;
-  group?: string;
-  builtin?: boolean;
-}
-
-export type ActionVariant = 'default' | 'claude' | 'codex' | 'gemini';
-
-export type ActionParam =
-  | { key: string; type: 'snippet'; id: string }
-  | { key: string; type: 'filePath'; path: string }
-  | { key: string; type: 'fileContent'; path: string }
-  | { key: string; type: 'currentFilePath' }
-  | { key: string; type: 'currentFileContent' }
-  | { key: string; type: 'selectedText' }
-  | { key: string; type: 'text'; content: string }
-  | { key: string; type: 'prompt'; placeholder?: string };
-
-export interface ActionDef {
-  id: string;
-  label: string;
-  icon?: string;
-  variant?: ActionVariant;
-  description?: string;
-  template: string;
-  params?: ActionParam[];
-  echo?: boolean;
-}
-
-export interface ActionGroupDef {
-  id: string;
-  label: string;
-  actionIds: string[];
-}
-
-export type ToolbarItem =
-  | { type: 'action'; actionId: string }
-  | { type: 'divider' }
-  | { type: 'spacer'; units?: number };
-
-export type ToolbarEntry = string | ToolbarItem;
 
 export interface ProfileTheme {
   background?: string;
@@ -74,13 +28,6 @@ export interface ProfileTheme {
 export interface Profile {
   theme: ProfileTheme;
   matchObsidianBackground?: boolean;
-}
-
-export interface HistoryConfig {
-  mode: 'none' | 'note' | 'daily';
-  folder?: string;
-  note?: string;
-  maxEntries?: number;
 }
 
 export interface AddToNoteConfig {
@@ -242,7 +189,6 @@ export interface TerminalOptions {
 export interface VaultTerminalConfig {
   version?: string;
   vaultRoot?: boolean;
-  scriptFolder?: string;
   locale?: LocaleSetting;
   runtime?: MachineRuntimeMap;
   shells?: PlatformShellMap;
@@ -252,11 +198,6 @@ export interface VaultTerminalConfig {
   env?: Record<string, EnvVarEntry>;
   openBehavior?: OpenBehaviorConfig;
   addToNote?: AddToNoteConfig;
-  history?: HistoryConfig;
-  snippets?: SnippetDef[];
-  actions?: ActionDef[];
-  actionGroups?: ActionGroupDef[];
-  toolbar?: ToolbarEntry[];
 }
 
 interface ConfigDataStore {
@@ -616,110 +557,9 @@ export function cloneProfile(profile: Profile): Profile {
   };
 }
 
-export function normalizeToolbarEntries(entries?: ToolbarEntry[]): ToolbarItem[] {
-  if (!Array.isArray(entries)) return [];
-  const result: ToolbarItem[] = [];
-  for (const entry of entries) {
-    if (typeof entry === 'string') {
-      const actionId = entry.trim();
-      if (actionId) result.push({ type: 'action', actionId });
-    } else if (entry && typeof entry === 'object') {
-      if (entry.type === 'divider') {
-        result.push({ type: 'divider' });
-      } else if (entry.type === 'spacer') {
-        const units = Math.max(1, Math.min(8, Math.round(Number(entry.units) || 1)));
-        result.push({ type: 'spacer', units });
-      } else if (entry.type === 'action' && typeof entry.actionId === 'string' && entry.actionId.trim()) {
-        result.push({ type: 'action', actionId: entry.actionId.trim() });
-      }
-    }
-  }
-  return result;
-}
-
-interface LegacyActionParam {
-  name?: string;
-  placeholder?: string;
-  useSelectedText?: boolean;
-  useCurrentContext?: boolean;
-  default?: string;
-}
-
-interface LegacyAction {
-  id?: string;
-  label?: string;
-  icon?: string;
-  mode?: string;
-  description?: string;
-  command?: string;
-  script?: string;
-  params?: LegacyActionParam[];
-}
-
-function migrateLegacyParams(params: LegacyActionParam[] | undefined): ActionParam[] | undefined {
-  if (!Array.isArray(params) || params.length === 0) return undefined;
-  return params
-    .filter((p) => typeof p?.name === 'string' && p.name.trim().length > 0)
-    .map((p): ActionParam => {
-      const key = p.name!.trim();
-      if (p.useSelectedText) return { key, type: 'selectedText' };
-      if (p.useCurrentContext) return { key, type: 'currentFilePath' };
-      if (p.default !== undefined && !p.placeholder) return { key, type: 'text', content: p.default };
-      return { key, type: 'prompt', placeholder: p.placeholder };
-    });
-}
-
-export function migrateLegacyConfig(
-  raw: Record<string, unknown>,
-  scriptFolder = '.vault-terminal/scripts',
-): VaultTerminalConfig {
-  const cfg = { ...raw } as VaultTerminalConfig;
-  if (!Array.isArray(raw.actions)) return cfg;
-
-  const migratedActions: ActionDef[] = [];
-  for (const item of raw.actions) {
-    if (!item || typeof item !== 'object') continue;
-    const legacy = item as LegacyAction & Partial<ActionDef>;
-    const isLegacy = typeof legacy.mode === 'string' || typeof legacy.template !== 'string';
-    if (!isLegacy) {
-      migratedActions.push(legacy as ActionDef);
-      continue;
-    }
-    if (legacy.mode === 'passthrough') continue;
-
-    const id = typeof legacy.id === 'string' && legacy.id.trim() ? legacy.id.trim() : `action-${migratedActions.length + 1}`;
-    const label = typeof legacy.label === 'string' && legacy.label.trim() ? legacy.label.trim() : id;
-    const params = migrateLegacyParams(legacy.params);
-
-    let template = '';
-    if (legacy.mode === 'script' && legacy.script) {
-      const folder = (typeof raw.scriptFolder === 'string' && raw.scriptFolder.trim()) ? raw.scriptFolder.trim() : scriptFolder;
-      const argStr = (params ?? []).map((p) => `"{${p.key}}"`).join(' ');
-      template = argStr ? `${folder}/${legacy.script} ${argStr}\n` : `${folder}/${legacy.script}\n`;
-    } else {
-      template = typeof legacy.command === 'string' ? legacy.command : '';
-    }
-
-    migratedActions.push({
-      id,
-      label,
-      icon: legacy.icon,
-      variant: 'default',
-      description: legacy.description,
-      template,
-      params,
-      echo: true,
-    });
-  }
-
-  cfg.actions = migratedActions;
-  return cfg;
-}
-
 const DEFAULT_CONFIG: VaultTerminalConfig = {
   version: '1.0.0',
   vaultRoot: true,
-  scriptFolder: '.vault-terminal/scripts',
   locale: 'system',
   terminalOptions: { fontSize: 12, scrollback: 1000 },
   profiles: {
@@ -729,11 +569,6 @@ const DEFAULT_CONFIG: VaultTerminalConfig = {
   env: {},
   openBehavior: { location: 'split-down', pinned: true },
   addToNote: { lines: 200, askLines: true },
-  history: { mode: 'none' },
-  snippets: [],
-  actions: [],
-  actionGroups: [],
-  toolbar: [],
 };
 
 export class ConfigManager {
@@ -755,8 +590,7 @@ export class ConfigManager {
     try {
       const stored = await this.dataStore.loadData();
       if (stored && typeof stored === 'object') {
-        const migrated = migrateLegacyConfig(stored as Record<string, unknown>);
-        this.config = { ...DEFAULT_CONFIG, ...migrated };
+        this.config = { ...DEFAULT_CONFIG, ...(stored as VaultTerminalConfig) };
         return;
       }
 
@@ -781,56 +615,12 @@ export class ConfigManager {
     for (const cb of this.listeners) cb();
   }
 
-  getBuiltinSnippets(): SnippetDef[] {
-    return getBuiltinSnippets(this.app);
-  }
-
-  getCustomSnippets(): SnippetDef[] {
-    return this.config.snippets ?? [];
-  }
-
-  getAllSnippets(): SnippetDef[] {
-    return [...this.getBuiltinSnippets(), ...this.getCustomSnippets()];
-  }
-
-  getSnippetById(id: string): SnippetDef | undefined {
-    return this.getAllSnippets().find((s) => s.id === id);
-  }
-
-  getActions(): ActionDef[] {
-    return this.config.actions ?? [];
-  }
-
-  getActionById(id: string): ActionDef | undefined {
-    return this.getActions().find((a) => a.id === id);
-  }
-
-  getActionGroups(): ActionGroupDef[] {
-    return this.config.actionGroups ?? [];
-  }
-
-  getToolbarItems(): ToolbarItem[] {
-    return normalizeToolbarEntries(this.config.toolbar);
-  }
-
-  getToolbarActions(): ActionDef[] {
-    const actions = this.getActions();
-    return this.getToolbarItems()
-      .filter((item): item is { type: 'action'; actionId: string } => item.type === 'action')
-      .map((item) => actions.find((a) => a.id === item.actionId))
-      .filter((a): a is ActionDef => a !== undefined);
-  }
-
   getVaultRoot(): string {
     const { adapter } = this.app.vault;
     if (adapter instanceof FileSystemAdapter) {
       return adapter.getBasePath();
     }
     return process.cwd();
-  }
-
-  getScriptFolder(): string {
-    return this.config.scriptFolder ?? '.vault-terminal/scripts';
   }
 
   getMachineId(): string {

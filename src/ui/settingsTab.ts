@@ -5,21 +5,12 @@ import { renderAboutTab } from './settings/aboutTab';
 import { GeneralTabState, renderGeneralTab } from './settings/generalTab';
 import { renderProfileTab } from './settings/profileTab';
 import { renderRuntimeTab, RuntimeTabState } from './settings/runtimeTab';
-import { renderSnippetsTab, SnippetsTabState } from './settings/snippetsTab';
-import { renderToolbarTab, ToolbarTabState } from './settings/toolbarTab';
 
-type TabId = 'general' | 'profile' | 'toolbar' | 'snippets' | 'runtime' | 'about';
+type TabId = 'general' | 'profile' | 'runtime' | 'about';
 
 export class VaultTerminalSettingTab extends PluginSettingTab {
   private activeTab: TabId = 'general';
   private generalState: GeneralTabState = { envSectionOpen: { builtin: false, custom: false } };
-  private toolbarState: ToolbarTabState = {
-    toolsSectionOpen: { builtin: false, custom: true, groups: false },
-  };
-  private snippetsState: SnippetsTabState = {
-    snippetGroups: ['Common'],
-    snippetGroupOpen: {},
-  };
   private runtimeState: RuntimeTabState = {
     status: null,
     loading: false,
@@ -54,10 +45,6 @@ export class VaultTerminalSettingTab extends PluginSettingTab {
       );
     } else if (this.activeTab === 'profile') {
       renderProfileTab(body, this.app, this.configManager, redisplay);
-    } else if (this.activeTab === 'toolbar') {
-      renderToolbarTab(body, this.app, this.configManager, this.toolbarState, redisplay);
-    } else if (this.activeTab === 'snippets') {
-      renderSnippetsTab(body, this.app, this.configManager, this.snippetsState, redisplay);
     } else if (this.activeTab === 'runtime') {
       renderRuntimeTab(
         body,
@@ -81,8 +68,6 @@ export class VaultTerminalSettingTab extends PluginSettingTab {
     const tabs: { id: TabId; label: string }[] = [
       { id: 'general', label: 'General' },
       { id: 'profile', label: 'Profile' },
-      { id: 'toolbar', label: 'Toolbar' },
-      { id: 'snippets', label: 'Snippets' },
       { id: 'runtime', label: 'Runtime' },
       { id: 'about', label: 'About' },
     ];

@@ -1,6 +1,5 @@
 import { App, Modal, Notice, setIcon, Setting } from 'obsidian';
 import { ConfigManager, normalizeEnvEntry } from '../config/configManager';
-import { HistoryEntry } from '../terminal/history';
 
 export class EnvPopupModal extends Modal {
   constructor(
@@ -41,82 +40,6 @@ export class EnvPopupModal extends Modal {
       copyBtn.addEventListener('click', () => {
         void navigator.clipboard.writeText(row.value);
         new Notice(`Copied ${row.key} to clipboard.`);
-      });
-    }
-  }
-
-  onClose(): void {
-    this.contentEl.empty();
-  }
-}
-
-export class HistoryPopupModal extends Modal {
-  private query = '';
-  private listEl: HTMLElement | null = null;
-
-  constructor(
-    app: App,
-    private readonly entries: HistoryEntry[],
-    private readonly onSelect: (command: string) => void,
-  ) {
-    super(app);
-  }
-
-  onOpen(): void {
-    const { contentEl } = this;
-    contentEl.empty();
-    contentEl.createEl('h2', { text: 'Terminal History' });
-
-    const searchInput = contentEl.createEl('input', {
-      type: 'text',
-      cls: 'vault-terminal-dialog-input vault-terminal-popup-search',
-      placeholder: 'Search history...',
-    });
-    searchInput.addEventListener('input', () => {
-      this.query = searchInput.value.toLowerCase();
-      this.renderList();
-    });
-    searchInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        const first = this.filteredEntries()[0];
-        if (first) {
-          this.close();
-          this.onSelect(first.command);
-        }
-      }
-    });
-
-    this.listEl = contentEl.createDiv({ cls: 'vault-terminal-popup-list' });
-    this.renderList();
-    searchInput.focus();
-  }
-
-  private filteredEntries(): HistoryEntry[] {
-    if (!this.query) return this.entries;
-    return this.entries.filter((e) => e.command.toLowerCase().includes(this.query));
-  }
-
-  private renderList(): void {
-    if (!this.listEl) return;
-    this.listEl.empty();
-
-    const filtered = this.filteredEntries();
-    if (filtered.length === 0) {
-      this.listEl.createEl('p', {
-        text: 'No matching history entries.',
-        cls: 'vault-terminal-settings-empty',
-      });
-      return;
-    }
-
-    for (const entry of filtered) {
-      const item = this.listEl.createDiv({ cls: 'vault-terminal-popup-item is-clickable' });
-      const info = item.createDiv({ cls: 'vault-terminal-popup-item-info' });
-      info.createEl('div', { text: entry.command, cls: 'vault-terminal-popup-item-title' });
-      info.createEl('div', { text: entry.timestamp, cls: 'vault-terminal-popup-item-sub' });
-      item.addEventListener('click', () => {
-        this.close();
-        this.onSelect(entry.command);
       });
     }
   }
