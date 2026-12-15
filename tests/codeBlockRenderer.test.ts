@@ -4,6 +4,7 @@ import {
   buildThemeCssVars,
   parseCodeBlockProfile,
   renderAnsiToHtml,
+  stripAnsiAndCleanText,
 } from '../src/terminal/codeBlockRenderer';
 
 test('parseCodeBlockProfile extracts profile name from fence info line', () => {
@@ -30,4 +31,9 @@ test('buildThemeCssVars maps theme colors and terminal typography options to CSS
   assert.equal(vars['--vt-font-family'], '"JetBrains Mono", monospace');
   assert.equal(vars['--vt-font-size'], '14px');
   assert.equal(vars['--vt-line-height'], '1.3');
+});
+
+test('stripAnsiAndCleanText strips ANSI, dedents common margin, and collapses blank lines', () => {
+  const input = '\n\n    \x1b[32mline 1\x1b[0m   \n      indented\n\n\n\n    line 2\n\n';
+  assert.equal(stripAnsiAndCleanText(input), 'line 1\n  indented\n\nline 2');
 });
