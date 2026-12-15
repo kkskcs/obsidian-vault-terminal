@@ -162,7 +162,7 @@ function renderTerminalOptions(
 
   new Setting(container)
     .setName('Line height')
-    .setDesc('Line height multiplier (0.8–3.0).')
+    .setDesc('Line height multiplier (1.0–3.0).')
     .addText((t) =>
       t
         .setPlaceholder('1.0')
@@ -177,7 +177,7 @@ function renderTerminalOptions(
             return;
           }
           const parsed = parseFloat(trimmed);
-          if (!Number.isFinite(parsed) || parsed < 0.8 || parsed > 3.0) {
+          if (!Number.isFinite(parsed) || parsed < 1.0 || parsed > 3.0) {
             return;
           }
           configManager.update({

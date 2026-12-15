@@ -49,7 +49,7 @@ test('sanitizeFontFamilyList strips empty tokens, Obsidian ?? sentinels, and unr
     "ui-monospace, 'SF Mono', monospace",
   );
   assert.equal(
-    sanitizeFontFamilyList('??, ??, ui-monospace, SFMono-Regular, "Cascadia Mono", Menlo, monospace'),
+    sanitizeFontFamilyList('"??", "??", ui-monospace, SFMono-Regular, "Cascadia Mono", Menlo, monospace'),
     'ui-monospace, SFMono-Regular, "Cascadia Mono", Menlo, monospace',
   );
   assert.equal(sanitizeFontFamilyList('"", \'\', var(--font-monospace-default)'), undefined);
@@ -93,7 +93,7 @@ test('sanitizeFontFamilyList strips empty tokens, Obsidian ?? sentinels, and unr
     "ui-monospace, 'SF Mono', monospace",
   );
   assert.equal(
-    sanitizeFontFamilyList('??, ??, ui-monospace, SFMono-Regular, "Cascadia Mono", Menlo, monospace'),
+    sanitizeFontFamilyList('"??", "??", ui-monospace, SFMono-Regular, "Cascadia Mono", Menlo, monospace'),
     'ui-monospace, SFMono-Regular, "Cascadia Mono", Menlo, monospace',
   );
   assert.equal(sanitizeFontFamilyList('"", \'\', var(--font-monospace-default)'), undefined);

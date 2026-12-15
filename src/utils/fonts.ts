@@ -211,7 +211,21 @@ export async function ensureFontLoaded(
   }
 
   const dir = getFontDir(pluginDir, font.id);
+  const existingFaces = Array.from(
+    document.fonts as unknown as Iterable<{
+      family: string;
+      weight: string;
+      status: string;
+    }>,
+  );
   for (const file of font.files) {
+    const alreadyLoaded = existingFaces.some(
+      (f) =>
+        f.family.replace(/^["']|["']$/g, '') === font.fontFamily &&
+        f.weight === file.weight &&
+        f.status === 'loaded',
+    );
+    if (alreadyLoaded) continue;
     const buf = await fs.promises.readFile(path.join(dir, file.filename));
     const face = new FontFace(font.fontFamily, new Uint8Array(buf), {
       weight: file.weight,
@@ -231,7 +245,10 @@ export function sanitizeFontFamilyList(raw: string): string | undefined {
     const t = part.trim();
     if (!t) continue;
     if (/^"[^"\r\n]+"$/.test(t) || /^'[^'\r\n]+'$/.test(t)) {
-      tokens.push(t);
+      const inner = t.slice(1, -1).trim();
+      if (inner && inner !== '??') {
+        tokens.push(t);
+      }
     } else if (/^[a-zA-Z0-9_-]+(?:\s+[a-zA-Z0-9_-]+)*$/.test(t)) {
       tokens.push(/\s/.test(t) ? `"${t}"` : t);
     }
