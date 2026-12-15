@@ -5,18 +5,12 @@ import { ConfigManager } from './config/configManager';
 import { TERMINAL_VIEW_TYPE, TerminalView } from './terminal/terminal';
 import { registerCustomIcons } from './ui/iconRegistry';
 import { VaultTerminalSettingTab } from './ui/settingsTab';
-
-interface SerializedWorkspaceItem {
-  id: string;
-  type: 'leaf' | 'tabs' | 'split';
-  direction?: 'vertical' | 'horizontal';
-  currentTab?: number;
-  children?: SerializedWorkspaceItem[];
-}
-
-interface TabGroupWorkspace {
-  createLeafInTabGroup: (tabs?: unknown) => WorkspaceLeaf;
-}
+import {
+  createLeafInTabGroup,
+  openPluginSettingsTab,
+  SerializedWorkspaceItem,
+  serializeWorkspaceItem,
+} from './utils/obsidianInternals';
 
 export default class VaultTerminalPlugin extends Plugin {
   private configManager!: ConfigManager;
@@ -70,8 +64,16 @@ export default class VaultTerminalPlugin extends Plugin {
   }
 
   private getActiveView(): TerminalView | null {
+    const active = this.app.workspace.getActiveViewOfType(TerminalView);
+    if (active) return active;
+
+    const lastLeaf = this.getLastTerminalLeaf();
+    if (lastLeaf?.view instanceof TerminalView) {
+      return lastLeaf.view;
+    }
+
     const leaves = this.app.workspace.getLeavesOfType(TERMINAL_VIEW_TYPE);
-    return leaves.length > 0 ? (leaves[0].view as TerminalView) : null;
+    return leaves.length > 0 && leaves[0].view instanceof TerminalView ? leaves[0].view : null;
   }
 
   getPluginDirectory(): string {
@@ -79,8 +81,7 @@ export default class VaultTerminalPlugin extends Plugin {
   }
 
   openRuntimeSettings(): void {
-    (this.app as unknown as { setting?: { open(): void; openTabById(id: string): void } }).setting?.open();
-    (this.app as unknown as { setting?: { open(): void; openTabById(id: string): void } }).setting?.openTabById(this.manifest.id);
+    openPluginSettingsTab(this.app, this.manifest.id);
     this.settingTab.openRuntimeTab();
   }
 
@@ -104,7 +105,7 @@ export default class VaultTerminalPlugin extends Plugin {
 
     const lastTerminalLeaf = this.getLastTerminalLeaf();
     if (lastTerminalLeaf) {
-      return this.createLeafInTabGroup(lastTerminalLeaf.parent);
+      return createLeafInTabGroup(this.app, lastTerminalLeaf.parent);
     }
 
     const activeLeaf = this.getMostRecentRootLeaf();
@@ -114,7 +115,7 @@ export default class VaultTerminalPlugin extends Plugin {
 
     const adjacentLeaf = this.findAdjacentLeaf(activeLeaf, openBehavior.location);
     if (adjacentLeaf) {
-      return this.createLeafInTabGroup(adjacentLeaf.parent);
+      return createLeafInTabGroup(this.app, adjacentLeaf.parent);
     }
 
     if (openBehavior.location === 'split-right') {
@@ -161,10 +162,6 @@ export default class VaultTerminalPlugin extends Plugin {
     return (leaf as WorkspaceLeaf & { id?: string }).id ?? null;
   }
 
-  private createLeafInTabGroup(tabs: unknown): WorkspaceLeaf {
-    return (this.app.workspace as unknown as TabGroupWorkspace).createLeafInTabGroup(tabs);
-  }
-
   private rememberTerminalLeaf(leaf: WorkspaceLeaf): void {
     const id = this.getLeafId(leaf);
     if (!id) return;
@@ -175,12 +172,9 @@ export default class VaultTerminalPlugin extends Plugin {
     activeLeaf: WorkspaceLeaf,
     location: 'split-right' | 'split-left' | 'split-down' | 'split-up',
   ): WorkspaceLeaf | null {
-    const tabs = activeLeaf.parent as unknown as {
-      serialize?: () => SerializedWorkspaceItem;
-      parent?: { serialize?: () => SerializedWorkspaceItem };
-    };
-    const tabsNode = tabs.serialize?.();
-    const parentSplitNode = tabs.parent?.serialize?.();
+    const tabs = activeLeaf.parent as unknown as { parent?: unknown } | null;
+    const tabsNode = serializeWorkspaceItem(tabs);
+    const parentSplitNode = serializeWorkspaceItem(tabs?.parent);
 
     if (!tabsNode?.id || !parentSplitNode?.children || !parentSplitNode.direction) {
       return null;

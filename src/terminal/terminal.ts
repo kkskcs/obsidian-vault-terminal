@@ -6,24 +6,20 @@ import { Terminal } from '@xterm/xterm';
 import { ItemView, Notice, Scope, WorkspaceLeaf, getLanguage } from 'obsidian';
 import { ActionRegistry } from '../actions/actionRegistry';
 import { ConfigManager, flattenEnvVars } from '../config/configManager';
-import { RuntimeRequiredDialog } from '../ui/dialog';
+import { DEFAULT_PROFILE_NAME } from '../config/themeConstants';
 import { checkRuntimeStatus } from '../terminal/pythonRuntime';
+import { RuntimeRequiredDialog } from '../ui/dialog';
 import { ActionButton, SystemButtonCallbacks, Toolbar } from '../ui/toolbar';
+import {
+  getEnabledInternalPlugin,
+  getFilePathFromDrop,
+  openExternalUrl,
+} from '../utils/obsidianInternals';
 import { registerLinkProvider } from './links';
 import { PtyManager } from './pty';
+import { parseObsidianUriFilePath, shellEscape } from './shellEscape';
 
 export const TERMINAL_VIEW_TYPE = 'vault-terminal';
-
-function shellEscape(p: string): string {
-  if (process.platform === 'win32') {
-    const shell = (process.env.COMSPEC ?? '').toLowerCase();
-    if (shell.includes('powershell') || shell.includes('pwsh')) {
-      return `'${p.replace(/'/g, "''")}'`;
-    }
-    return `"${p.replace(/"/g, '\\"')}"`;
-  }
-  return p.replace(/([ \\'"$`!#&*?|(){}<>[\];])/g, '\\$1');
-}
 
 export class TerminalView extends ItemView {
   private terminal: Terminal | null = null;
@@ -32,6 +28,7 @@ export class TerminalView extends ItemView {
   private ptyManager: PtyManager;
   private toolbar: Toolbar | null = null;
   private terminalScope: Scope;
+  private scopeActive = false;
   private resizeObserver: ResizeObserver | null = null;
   private resizeTimer: ReturnType<typeof setTimeout> | null = null;
   private configManager: ConfigManager;
@@ -73,6 +70,7 @@ export class TerminalView extends ItemView {
     });
     if (!runtimeStatus.available) {
       this.showRuntimeRequiredDialog();
+      this.leaf.detach();
       return;
     }
 
@@ -91,19 +89,7 @@ export class TerminalView extends ItemView {
       onTerminalToNote: () => this.addTerminalOutputToNote(),
     };
     this.toolbar = new Toolbar(toolbarEl, this.app, callbacks);
-
-    const actionButtons: ActionButton[] = this.configManager.getToolbarActions().map((action) => ({
-      id: action.id,
-      label: action.label,
-      icon: action.icon ?? 'terminal',
-      onClick: () =>
-        this.actionRegistry.execute(
-          action,
-          (text) => this.ptyManager.write(text),
-          (a) => this.handlePassthrough(a),
-        ),
-    }));
-    this.toolbar.setActionButtons(actionButtons);
+    this.syncToolbarButtons();
 
     const xtermEl = container.createDiv({ cls: 'vault-terminal-xterm' });
 
@@ -111,59 +97,63 @@ export class TerminalView extends ItemView {
     const unicode11 = new Unicode11Addon();
     const opts = this.configManager.get().terminalOptions ?? {};
     const initConfig = this.configManager.get();
-    const profile = initConfig.profiles?.[initConfig.defaultProfile ?? 'basic'];
+    const profileName = initConfig.defaultProfile ?? DEFAULT_PROFILE_NAME;
+    const profile = initConfig.profiles?.[profileName];
     const obsidianBg = getComputedStyle(document.body).getPropertyValue('--background-primary').trim();
-    const resolvedBg = initConfig.profiles?.[initConfig.defaultProfile ?? 'basic']?.matchObsidianBackground
+    const resolvedBg = profile?.matchObsidianBackground
       ? (obsidianBg || '#1e1e1e')
       : (profile?.theme?.background ?? '#1e1e1e');
     this.terminal = new Terminal({
       allowProposedApi: true,
-      fontFamily: (opts['fontFamily'] as string | undefined) || undefined,
+      fontFamily: opts.fontFamily || undefined,
       fontSize: this.resolvedFontSize(),
-      lineHeight: (opts['lineHeight'] as number | undefined) || 1.0,
-      cursorStyle: (opts['cursorStyle'] as 'block' | 'underline' | 'bar' | undefined) || 'block',
-      scrollback: (opts['scrollback'] as number | undefined) || 1000,
+      lineHeight: opts.lineHeight || 1.0,
+      cursorStyle: opts.cursorStyle || 'block',
+      scrollback: opts.scrollback || 1000,
       theme: { ...profile?.theme, background: resolvedBg },
     });
     this.terminal.loadAddon(this.fitAddon);
     this.terminal.loadAddon(unicode11);
     this.terminal.loadAddon(
       new WebLinksAddon((_e, uri) => {
-        const internalPlugins = (
-          this.app as unknown as { internalPlugins?: { getEnabledPluginById(id: string): unknown } }
-        ).internalPlugins;
-        const webviewer = internalPlugins?.getEnabledPluginById('webviewer');
+        const webviewer = getEnabledInternalPlugin(this.app, 'webviewer');
         if (webviewer) {
           this.app.workspace
             .getLeaf('tab')
             .setViewState({ type: 'webviewer', active: true, state: { url: uri, navigate: true } });
         } else {
-          // eslint-disable-next-line @typescript-eslint/no-var-requires
-          require('electron').shell.openExternal(uri);
+          openExternalUrl(uri);
         }
       }),
     );
     this.terminal.unicode.activeVersion = '11';
     this.terminal.open(xtermEl);
     xtermEl.style.background = resolvedBg;
-    this.webglAddon = new WebglAddon();
-    this.webglAddon.onContextLoss(() => {
-      this.webglAddon?.dispose();
-    });
-    this.terminal.loadAddon(this.webglAddon);
+    try {
+      this.webglAddon = new WebglAddon();
+      this.webglAddon.onContextLoss(() => {
+        this.webglAddon?.dispose();
+        this.webglAddon = null;
+      });
+      this.terminal.loadAddon(this.webglAddon);
+    } catch (error) {
+      console.warn('Vault Terminal: WebGL addon unavailable, falling back to default renderer.', error);
+      this.webglAddon = null;
+    }
     this.fitAndResizePty();
 
     registerLinkProvider(this.terminal, this.app, this.configManager);
 
     const unsubscribe = this.configManager.onChanged(() => {
+      this.syncToolbarButtons();
       if (!this.terminal) return;
       const o = this.configManager.get().terminalOptions ?? {};
-      const p = this.configManager.get().profiles?.[this.configManager.get().defaultProfile ?? 'basic'];
-      this.terminal.options.fontFamily = (o['fontFamily'] as string | undefined) || undefined;
+      const p = this.configManager.get().profiles?.[this.configManager.get().defaultProfile ?? DEFAULT_PROFILE_NAME];
+      this.terminal.options.fontFamily = o.fontFamily || undefined;
       this.terminal.options.fontSize = this.resolvedFontSize();
-      this.terminal.options.lineHeight = (o['lineHeight'] as number | undefined) || 1.0;
-      this.terminal.options.cursorStyle = (o['cursorStyle'] as 'block' | 'underline' | 'bar' | undefined) || 'block';
-      this.terminal.options.scrollback = (o['scrollback'] as number | undefined) || 1000;
+      this.terminal.options.lineHeight = o.lineHeight || 1.0;
+      this.terminal.options.cursorStyle = o.cursorStyle || 'block';
+      this.terminal.options.scrollback = o.scrollback || 1000;
       if (p) {
         const bg = p.matchObsidianBackground
           ? (getComputedStyle(document.body).getPropertyValue('--background-primary').trim() || '#1e1e1e')
@@ -177,12 +167,18 @@ export class TerminalView extends ItemView {
     this.register(unsubscribe);
 
     if (this.terminal.textarea) {
-      this.terminal.textarea.addEventListener('focus', () =>
-        this.app.keymap.pushScope(this.terminalScope),
-      );
-      this.terminal.textarea.addEventListener('blur', () =>
-        this.app.keymap.popScope(this.terminalScope),
-      );
+      this.terminal.textarea.addEventListener('focus', () => {
+        if (!this.scopeActive) {
+          this.app.keymap.pushScope(this.terminalScope);
+          this.scopeActive = true;
+        }
+      });
+      this.terminal.textarea.addEventListener('blur', () => {
+        if (this.scopeActive) {
+          this.app.keymap.popScope(this.terminalScope);
+          this.scopeActive = false;
+        }
+      });
     }
 
     const vaultRoot = this.configManager.getVaultRoot();
@@ -194,7 +190,7 @@ export class TerminalView extends ItemView {
         env: flattenEnvVars(config.env),
         locale: config.locale,
         appLocale: getLanguage(),
-        pythonPath: machineRuntime.pythonPath,
+        pythonPath: runtimeStatus.pythonPath ?? machineRuntime.pythonPath,
         shell: this.configManager.getShell(),
         cols: this.terminal.cols,
         rows: this.terminal.rows,
@@ -225,22 +221,17 @@ export class TerminalView extends ItemView {
       const dt = e.dataTransfer;
       if (!dt) return;
 
+      const activeShell = this.configManager.getShell();
+
       // Obsidian 파일탐색기 드래그: text/uri-list (obsidian:// 스킴)
       const uriList = dt.getData('text/uri-list');
       if (uriList) {
         const vaultRoot = this.configManager.getVaultRoot();
         const paths = uriList
           .split(/\r?\n/)
-          .filter((u) => u.startsWith('obsidian://'))
-          .map((u) => {
-            const file = new URL(u).searchParams.get('file');
-            if (!file) return '';
-            // eslint-disable-next-line @typescript-eslint/no-var-requires
-            return shellEscape(
-              [vaultRoot, decodeURIComponent(file)].join(require('path').sep).normalize('NFC'),
-            );
-          })
-          .filter(Boolean)
+          .map((u) => parseObsidianUriFilePath(u, vaultRoot))
+          .filter((p): p is string => Boolean(p))
+          .map((p) => shellEscape(p, { shell: activeShell }))
           .join(' ');
         if (paths) {
           this.terminal?.paste(paths);
@@ -251,10 +242,10 @@ export class TerminalView extends ItemView {
       // OS 파일시스템 드래그
       const files = Array.from(dt.files);
       if (files.length === 0) return;
-      // eslint-disable-next-line @typescript-eslint/no-var-requires
-      const { webUtils } = require('electron') as { webUtils: { getPathForFile(f: File): string } };
       const paths = files
-        .map((f) => shellEscape(webUtils.getPathForFile(f).normalize('NFC')))
+        .map((f) => getFilePathFromDrop(f))
+        .filter(Boolean)
+        .map((p) => shellEscape(p.normalize('NFC'), { shell: activeShell }))
         .join(' ');
       if (paths) this.terminal?.paste(paths);
       this.terminal?.focus();
@@ -273,11 +264,30 @@ export class TerminalView extends ItemView {
   }
 
   async onClose(): Promise<void> {
-    this.app.keymap.popScope(this.terminalScope);
+    if (this.scopeActive) {
+      this.app.keymap.popScope(this.terminalScope);
+      this.scopeActive = false;
+    }
     if (this.resizeTimer) clearTimeout(this.resizeTimer);
     this.resizeObserver?.disconnect();
     this.ptyManager.kill();
     this.terminal?.dispose();
+  }
+
+  private syncToolbarButtons(): void {
+    if (!this.toolbar) return;
+    const actionButtons: ActionButton[] = this.configManager.getToolbarActions().map((action) => ({
+      id: action.id,
+      label: action.label,
+      icon: action.icon ?? 'terminal',
+      onClick: () =>
+        this.actionRegistry.execute(
+          action,
+          (text) => this.ptyManager.write(text),
+          (a) => this.handlePassthrough(a),
+        ),
+    }));
+    this.toolbar.setActionButtons(actionButtons);
   }
 
   sendToTerminal(text: string): void {
@@ -310,7 +320,7 @@ export class TerminalView extends ItemView {
 
   private resolvedFontSize(): number {
     const cfg = this.configManager.get();
-    return (cfg.terminalOptions?.['fontSize'] as number | undefined) || 12;
+    return cfg.terminalOptions?.fontSize || 12;
   }
 
   private showEnvPopup(): void {}

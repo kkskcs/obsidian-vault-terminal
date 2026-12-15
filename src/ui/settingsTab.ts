@@ -221,7 +221,10 @@ export class VaultTerminalSettingTab extends PluginSettingTab {
         .setValue(String(opts['cursorStyle'] ?? 'block'))
         .onChange(async (v) => {
           this.configManager.update({
-            terminalOptions: { ...this.configManager.get().terminalOptions, cursorStyle: v },
+            terminalOptions: {
+              ...this.configManager.get().terminalOptions,
+              cursorStyle: v as 'block' | 'underline' | 'bar',
+            },
           });
           await this.configManager.save();
         }),

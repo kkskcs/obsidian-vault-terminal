@@ -5,11 +5,6 @@ import { ParamDialog } from '../ui/dialog';
 import { ScriptRunner } from './scriptRunner';
 import { TemplateEngine } from './templateEngine';
 
-interface ActionContext {
-  currentFile?: string;
-  selectedText?: string;
-}
-
 type SendFn = (text: string) => void;
 type PassthroughFn = (action: string) => void;
 
