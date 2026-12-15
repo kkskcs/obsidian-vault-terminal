@@ -51,7 +51,7 @@ interface MatchResult {
   linktext: string;
 }
 
-function buildCharToCol(line: IBufferLine): number[] {
+export function buildCharToCol(line: IBufferLine): number[] {
   const charToCol: number[] = [];
   const cell = line.getCell(0);
   if (!cell) return charToCol;
@@ -71,7 +71,7 @@ function buildCharToCol(line: IBufferLine): number[] {
   return charToCol;
 }
 
-function findMatches(text: string): MatchResult[] {
+export function findMatches(text: string): MatchResult[] {
   const results: MatchResult[] = [];
   const re = new RegExp(WIKILINK_RE.source, 'g');
   let m: RegExpExecArray | null;
