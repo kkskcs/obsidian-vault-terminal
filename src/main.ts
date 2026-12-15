@@ -54,10 +54,15 @@ export default class VaultTerminalPlugin extends Plugin {
     this.settingTab = new VaultTerminalSettingTab(this.app, this, this.configManager);
     this.addSettingTab(this.settingTab);
 
-    this.actionRegistry.registerCommands(
+    this.syncActionCommands();
+    this.register(this.configManager.onChanged(() => this.syncActionCommands()));
+  }
+
+  private syncActionCommands(): void {
+    this.actionRegistry.syncCommands(
+      this.manifest.id,
       (id, name, callback) => this.addCommand({ id, name, callback }),
-      (text) => this.getActiveView()?.sendToTerminal(text),
-      (action) => this.getActiveView()?.handlePassthrough(action),
+      (text, opts) => this.getActiveView()?.sendToTerminal(text, opts),
     );
   }
 

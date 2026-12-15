@@ -46,6 +46,57 @@
   flex-shrink: 0;
 }
 
+.vault-terminal-toolbar-spacer {
+  flex-shrink: 0;
+  height: 16px;
+}
+
+.vault-terminal-btn-variant-claude {
+  color: #d97757;
+}
+
+.vault-terminal-btn-variant-codex {
+  color: #10a37f;
+}
+
+.vault-terminal-btn-variant-gemini {
+  color: #4285f4;
+}
+
+.vault-terminal-modal-textarea {
+  width: 100%;
+  min-height: 110px;
+  font-family: var(--font-monospace);
+  font-size: var(--font-ui-small);
+  resize: vertical;
+}
+
+.vault-terminal-icon-preview {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 6px;
+  color: var(--text-muted);
+}
+
+.vault-terminal-params-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.vault-terminal-param-row {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 1.5fr auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.vault-terminal-param-value input,
+.vault-terminal-param-value select {
+  width: 100%;
+}
+
 .vault-terminal-icon-btn {
   display: flex;
   align-items: center;

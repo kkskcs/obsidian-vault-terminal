@@ -1,37 +1,169 @@
-import { Notice, setIcon, Setting } from 'obsidian';
-import { ConfigManager } from '../../config/configManager';
-import { VT_ICON } from '../iconRegistry';
+import { App, Notice, setIcon, Setting } from 'obsidian';
+import { ActionGroupDef, ConfigManager, ToolbarItem } from '../../config/configManager';
+import { ActionEditorModal } from '../actionModals';
+import { ConfirmModal, TextPromptModal } from '../modals';
 import { createExpandableSection } from './shared';
-
-export type ToolbarDraftItem =
-  | { type: 'tool'; toolId: string }
-  | { type: 'divider' }
-  | { type: 'spacer'; units: number };
 
 export interface ToolbarTabState {
   toolsSectionOpen: Record<string, boolean>;
-  toolbarRowsDraft: ToolbarDraftItem[][] | null;
-  toolbarRowOpen: Record<number, boolean>;
 }
 
 export function renderToolbarTab(
   container: HTMLElement,
+  app: App,
   configManager: ConfigManager,
   state: ToolbarTabState,
   redisplay: () => void,
 ): void {
-  renderToolbarOrderSection(container, configManager, state, redisplay);
-  renderToolsSection(container, configManager, state);
+  renderToolbarLayoutSection(container, configManager, redisplay);
+  renderToolsSection(container, app, configManager, state, redisplay);
+  renderActionGroupsSection(container, app, configManager, state, redisplay);
+}
+
+function renderToolbarLayoutSection(
+  container: HTMLElement,
+  configManager: ConfigManager,
+  redisplay: () => void,
+): void {
+  container.createEl('h3', { text: 'Toolbar Layout' });
+  container.createEl('p', {
+    text: 'Configure the order of custom action buttons, dividers, and spacers in the terminal toolbar.',
+    cls: 'vault-terminal-settings-desc',
+  });
+
+  const actions = configManager.getActions();
+  const items = configManager.getToolbarItems();
+
+  const saveItems = async (next: ToolbarItem[]) => {
+    configManager.update({ toolbar: next });
+    await configManager.save();
+    redisplay();
+  };
+
+  if (items.length === 0) {
+    container.createEl('p', {
+      text: 'No custom toolbar items configured.',
+      cls: 'vault-terminal-settings-empty',
+    });
+  }
+
+  items.forEach((item, index) => {
+    const setting = new Setting(container);
+    if (item.type === 'action') {
+      const action = configManager.getActionById(item.actionId);
+      setting.setName(action ? action.label : `Missing (${item.actionId})`);
+      setting.setDesc(action ? `${action.id}${action.variant && action.variant !== 'default' ? ` · ${action.variant}` : ''}` : 'Action not found');
+      const icon = document.createElement('span');
+      icon.style.marginRight = '8px';
+      setIcon(icon, action?.icon ?? 'terminal');
+      setting.nameEl.prepend(icon);
+    } else if (item.type === 'divider') {
+      setting.setName('Divider').setDesc('Vertical separator');
+    } else {
+      const units = item.units ?? 1;
+      setting.setName(`Spacer (${units}u)`).setDesc(`${units * 12}px horizontal gap`);
+      setting
+        .addExtraButton((b) =>
+          b
+            .setIcon('minus')
+            .setTooltip('Decrease width')
+            .onClick(() => {
+              const next = [...items];
+              next[index] = { type: 'spacer', units: Math.max(1, units - 1) };
+              void saveItems(next);
+            }),
+        )
+        .addExtraButton((b) =>
+          b
+            .setIcon('plus')
+            .setTooltip('Increase width')
+            .onClick(() => {
+              const next = [...items];
+              next[index] = { type: 'spacer', units: Math.min(8, units + 1) };
+              void saveItems(next);
+            }),
+        );
+    }
+
+    setting
+      .addExtraButton((b) =>
+        b
+          .setIcon('arrow-up')
+          .setTooltip('Move up')
+          .setDisabled(index === 0)
+          .onClick(() => {
+            if (index === 0) return;
+            const next = [...items];
+            [next[index - 1], next[index]] = [next[index], next[index - 1]];
+            void saveItems(next);
+          }),
+      )
+      .addExtraButton((b) =>
+        b
+          .setIcon('arrow-down')
+          .setTooltip('Move down')
+          .setDisabled(index === items.length - 1)
+          .onClick(() => {
+            if (index >= items.length - 1) return;
+            const next = [...items];
+            [next[index], next[index + 1]] = [next[index + 1], next[index]];
+            void saveItems(next);
+          }),
+      )
+      .addExtraButton((b) =>
+        b
+          .setIcon('trash')
+          .setTooltip('Remove')
+          .onClick(() => {
+            const next = items.filter((_, i) => i !== index);
+            void saveItems(next);
+          }),
+      );
+  });
+
+  let selectedActionId = actions[0]?.id ?? '';
+  const addBar = new Setting(container).setName('Add item');
+  if (actions.length > 0) {
+    addBar.addDropdown((dd) => {
+      for (const a of actions) dd.addOption(a.id, a.label);
+      dd.setValue(selectedActionId).onChange((v) => {
+        selectedActionId = v;
+      });
+    });
+    addBar.addButton((b) =>
+      b
+        .setButtonText('Add action')
+        .setCta()
+        .onClick(() => {
+          if (!selectedActionId) return;
+          void saveItems([...items, { type: 'action', actionId: selectedActionId }]);
+        }),
+    );
+  }
+  addBar
+    .addButton((b) =>
+      b.setButtonText('Add divider').onClick(() => {
+        void saveItems([...items, { type: 'divider' }]);
+      }),
+    )
+    .addButton((b) =>
+      b.setButtonText('Add spacer').onClick(() => {
+        void saveItems([...items, { type: 'spacer', units: 1 }]);
+      }),
+    );
 }
 
 function renderToolsSection(
   container: HTMLElement,
+  app: App,
   configManager: ConfigManager,
   state: ToolbarTabState,
+  redisplay: () => void,
 ): void {
-  container.createEl('h3', { text: 'Tools' });
+  container.createEl('hr', { cls: 'vault-terminal-settings-hr' });
+  container.createEl('h3', { text: 'Actions' });
   container.createEl('p', {
-    text: 'Tools are runnable buttons. Most custom tools should reference snippets.',
+    text: 'Actions combine snippets, vault context, and prompts into terminal input.',
     cls: 'vault-terminal-settings-desc',
   });
 
@@ -41,21 +173,14 @@ function renderToolsSection(
     { name: 'Profile', icon: 'palette', desc: 'Switch terminal profile quickly.' },
     { name: 'Fullscreen', icon: 'maximize-2', desc: 'Toggle terminal fullscreen mode.' },
     { name: 'New Window', icon: 'external-link', desc: 'Open terminal in a separate window.' },
-    {
-      name: 'Note → Terminal',
-      icon: 'file-input',
-      desc: 'Send note content or selection to terminal.',
-    },
+    { name: 'Note → Terminal', icon: 'file-input', desc: 'Send note content or selection to terminal.' },
     { name: 'Terminal → Note', icon: 'file-output', desc: 'Capture terminal output into note.' },
   ];
-  const actions = (configManager.get().actions ?? []).filter(
-    (action) => action.mode !== 'passthrough',
-  );
 
   const { body: builtinBody } = createExpandableSection({
     container,
     name: `Built-in tools (${builtinTools.length})`,
-    summary: 'Plugin-provided tools.',
+    summary: 'Plugin-provided system buttons.',
     chips: builtinTools.map((tool) => tool.name),
     initialOpen: state.toolsSectionOpen.builtin ?? false,
     onToggle: (open) => {
@@ -71,14 +196,13 @@ function renderToolsSection(
     s.nameEl.prepend(icon);
   }
 
-  container.createEl('hr', { cls: 'vault-terminal-settings-hr' });
-
+  const actions = configManager.getActions();
   const { body: customBody } = createExpandableSection({
     container,
-    name: `Custom tools (${actions.length})`,
-    summary: 'User-defined tools for snippets/scripts.',
+    name: `Custom actions (${actions.length})`,
+    summary: 'User-defined template actions.',
     chips: actions.map((action) => action.label),
-    initialOpen: state.toolsSectionOpen.custom ?? false,
+    initialOpen: state.toolsSectionOpen.custom ?? true,
     onToggle: (open) => {
       state.toolsSectionOpen.custom = open;
     },
@@ -86,26 +210,86 @@ function renderToolsSection(
 
   if (actions.length === 0) {
     customBody.createEl('p', {
-      text: 'No custom tools defined.',
+      text: 'No custom actions defined.',
       cls: 'vault-terminal-settings-empty',
     });
   }
 
+  const allIds = new Set(actions.map((a) => a.id));
+
   for (const action of actions) {
+    const preview = action.template.trim().split('\n')[0] || '(empty)';
+    const variantTag = action.variant && action.variant !== 'default' ? ` [${action.variant}]` : '';
     const s = new Setting(customBody)
-      .setName(action.label)
-      .setDesc(`${action.mode}${action.command ? ` · ${action.command}` : ''}`)
+      .setName(`${action.label}${variantTag}`)
+      .setDesc(`${action.id} · ${preview}`)
       .addExtraButton((b) =>
         b
           .setIcon('pencil')
           .setTooltip('Edit')
-          .onClick(() => {}),
+          .onClick(() => {
+            const otherIds = new Set(allIds);
+            otherIds.delete(action.id);
+            new ActionEditorModal(
+              app,
+              configManager,
+              otherIds,
+              async (updated) => {
+                const nextActions = configManager
+                  .getActions()
+                  .map((a) => (a.id === action.id ? updated : a));
+                const nextToolbar = configManager
+                  .getToolbarItems()
+                  .map((item) =>
+                    item.type === 'action' && item.actionId === action.id
+                      ? { type: 'action' as const, actionId: updated.id }
+                      : item,
+                  );
+                const nextGroups = configManager.getActionGroups().map((g) => ({
+                  ...g,
+                  actionIds: g.actionIds.map((id) => (id === action.id ? updated.id : id)),
+                }));
+                configManager.update({
+                  actions: nextActions,
+                  toolbar: nextToolbar,
+                  actionGroups: nextGroups,
+                });
+                await configManager.save();
+                redisplay();
+              },
+              action,
+            ).open();
+          }),
       )
       .addExtraButton((b) =>
         b
           .setIcon('trash')
           .setTooltip('Delete')
-          .onClick(() => {}),
+          .onClick(() => {
+            new ConfirmModal(
+              app,
+              'Delete Action',
+              `Delete action "${action.label}"? It will also be removed from the toolbar and groups.`,
+              async () => {
+                const nextActions = configManager.getActions().filter((a) => a.id !== action.id);
+                const nextToolbar = configManager
+                  .getToolbarItems()
+                  .filter((item) => !(item.type === 'action' && item.actionId === action.id));
+                const nextGroups = configManager.getActionGroups().map((g) => ({
+                  ...g,
+                  actionIds: g.actionIds.filter((id) => id !== action.id),
+                }));
+                configManager.update({
+                  actions: nextActions,
+                  toolbar: nextToolbar,
+                  actionGroups: nextGroups,
+                });
+                await configManager.save();
+                redisplay();
+              },
+              'Delete',
+            ).open();
+          }),
       );
     const icon = document.createElement('span');
     icon.style.marginRight = '8px';
@@ -115,175 +299,107 @@ function renderToolsSection(
 
   new Setting(customBody).addButton((b) =>
     b
-      .setButtonText('Add tool')
+      .setButtonText('Add action')
       .setCta()
-      .onClick(() => {}),
+      .onClick(() => {
+        new ActionEditorModal(app, configManager, allIds, async (created) => {
+          const nextActions = [...configManager.getActions(), created];
+          configManager.update({ actions: nextActions });
+          await configManager.save();
+          redisplay();
+        }).open();
+      }),
   );
 }
 
-function renderToolbarOrderSection(
+function renderActionGroupsSection(
   container: HTMLElement,
+  app: App,
   configManager: ConfigManager,
   state: ToolbarTabState,
   redisplay: () => void,
 ): void {
-  container.createEl('h3', { text: 'Toolbar Order' });
-  container.createEl('p', { text: 'Add toolbar rows.', cls: 'vault-terminal-settings-desc' });
+  const groups = configManager.getActionGroups();
+  const actions = configManager.getActions();
 
-  const config = configManager.get();
-  const actions = config.actions ?? [];
-  const toolActions = actions.filter((a) => a.mode !== 'passthrough');
-  if (!state.toolbarRowsDraft) {
-    const legacy = (config.toolbar ?? []).filter((id) => toolActions.some((a) => a.id === id));
-    state.toolbarRowsDraft = [0, 1].map((i) =>
-      legacy[i] ? [{ type: 'tool', toolId: legacy[i] } as ToolbarDraftItem] : [],
-    );
-    if (!state.toolbarRowsDraft[0][0] && toolActions[0]) {
-      state.toolbarRowsDraft[0] = [{ type: 'tool', toolId: toolActions[0].id }];
+  const { body: groupsBody } = createExpandableSection({
+    container,
+    name: `Action Groups (${groups.length})`,
+    summary: 'Organize actions into groups.',
+    chips: groups.map((g) => g.label),
+    initialOpen: state.toolsSectionOpen.groups ?? false,
+    onToggle: (open) => {
+      state.toolsSectionOpen.groups = open;
+    },
+  });
+
+  for (const group of groups) {
+    new Setting(groupsBody)
+      .setName(group.label)
+      .setDesc(`${group.actionIds.length} action(s): ${group.actionIds.join(', ') || 'none'}`)
+      .addExtraButton((b) =>
+        b
+          .setIcon('trash')
+          .setTooltip('Delete group')
+          .onClick(() => {
+            new ConfirmModal(
+              app,
+              'Delete Group',
+              `Delete action group "${group.label}"?`,
+              async () => {
+                const next = configManager.getActionGroups().filter((g) => g.id !== group.id);
+                configManager.update({ actionGroups: next });
+                await configManager.save();
+                redisplay();
+              },
+              'Delete',
+            ).open();
+          }),
+      );
+
+    if (actions.length > 0) {
+      let addId = actions[0].id;
+      new Setting(groupsBody)
+        .setName(`Toggle action in "${group.label}"`)
+        .addDropdown((dd) => {
+          for (const a of actions) dd.addOption(a.id, a.label);
+          dd.setValue(addId).onChange((v) => {
+            addId = v;
+          });
+        })
+        .addButton((b) =>
+          b.setButtonText('Toggle').onClick(async () => {
+            const has = group.actionIds.includes(addId);
+            const nextIds = has
+              ? group.actionIds.filter((id) => id !== addId)
+              : [...group.actionIds, addId];
+            const nextGroups: ActionGroupDef[] = configManager
+              .getActionGroups()
+              .map((g) => (g.id === group.id ? { ...g, actionIds: nextIds } : g));
+            configManager.update({ actionGroups: nextGroups });
+            await configManager.save();
+            redisplay();
+          }),
+        );
     }
   }
 
-  state.toolbarRowsDraft.forEach((row, rowIndex) => {
-    const item = row[0];
-    const rowLabel = rowIndex === 0 ? 'Top' : 'Bottom';
-
-    const rowSetting = new Setting(container)
-      .setName(rowLabel)
-      .addExtraButton((b) => {
-        b.setIcon('plus')
-          .setTooltip('Tool')
-          .onClick(() => {
-            const firstTool = toolActions[0]?.id;
-            if (!firstTool) return;
-            const rows = [...(state.toolbarRowsDraft ?? [])];
-            rows[rowIndex] = [{ type: 'tool', toolId: firstTool }];
-            state.toolbarRowsDraft = rows;
-            redisplay();
-          });
-        return b;
-      })
-      .addExtraButton((b) => {
-        b.setIcon(VT_ICON.toolbarDivider)
-          .setTooltip('Divider')
-          .onClick(() => {
-            const rows = [...(state.toolbarRowsDraft ?? [])];
-            rows[rowIndex] = [{ type: 'divider' }];
-            state.toolbarRowsDraft = rows;
-            redisplay();
-          });
-        return b;
-      })
-      .addExtraButton((b) => {
-        b.setIcon('square-dashed')
-          .setTooltip('Spacer')
-          .onClick(() => {
-            const rows = [...(state.toolbarRowsDraft ?? [])];
-            rows[rowIndex] = [{ type: 'spacer', units: 1 }];
-            state.toolbarRowsDraft = rows;
-            redisplay();
-          });
-        return b;
-      });
-    rowSetting.controlEl.createEl('span', { cls: 'vault-terminal-profile-expand-spacer' });
-    rowSetting.controlEl.createEl('span', { cls: 'vault-terminal-profile-expand-spacer' });
-    rowSetting.controlEl.createEl('span', { cls: 'vault-terminal-profile-expand-spacer' });
-    rowSetting.addToggle((toggle) =>
-      toggle.setValue(rowIndex === 0 ? true : !!item).onChange((v) => {
-        const rows = [...(state.toolbarRowsDraft ?? [])];
-        if (!v) {
-          if (rowIndex === 0) return;
-          rows[rowIndex] = [];
-        } else if (!rows[rowIndex][0]) {
-          const firstTool = toolActions[0]?.id;
-          if (firstTool) rows[rowIndex] = [{ type: 'tool', toolId: firstTool }];
-        }
-        state.toolbarRowsDraft = rows;
-        redisplay();
-      }),
-    );
-
-    const rowBody = container.createDiv({ cls: 'vault-terminal-profile-inline-editor' });
-    rowBody.toggleClass('is-open', state.toolbarRowOpen[rowIndex] ?? false);
-
-    rowSetting.addExtraButton((b) => {
-      const isOpen = state.toolbarRowOpen[rowIndex] ?? false;
-      b.setIcon(isOpen ? 'chevron-up' : 'chevron-down').setTooltip('Expand');
-      b.onClick(() => {
-        const next = !(state.toolbarRowOpen[rowIndex] ?? false);
-        state.toolbarRowOpen[rowIndex] = next;
-        rowBody.toggleClass('is-open', next);
-        b.setIcon(next ? 'chevron-up' : 'chevron-down');
-      });
-      return b;
-    });
-
-    if (item?.type === 'tool') {
-      let currentToolId = item.toolId;
-      new Setting(rowBody)
-        .setName('Tool')
-        .addDropdown((dd) => {
-          for (const tool of toolActions) dd.addOption(tool.id, tool.label);
-          dd.setValue(currentToolId).onChange((v) => {
-            currentToolId = v;
-          });
-          return dd;
-        })
-        .addExtraButton((b) =>
-          b
-            .setIcon('check')
-            .setTooltip('Apply')
-            .onClick(() => {
-              const rows = [...(state.toolbarRowsDraft ?? [])];
-              rows[rowIndex] = [{ type: 'tool', toolId: currentToolId }];
-              state.toolbarRowsDraft = rows;
-              redisplay();
-            }),
-        );
-    } else if (item?.type === 'spacer') {
-      let units = String(item.units);
-      new Setting(rowBody)
-        .setName('Spacer units')
-        .addText((t) =>
-          t.setValue(units).onChange((v) => {
-            units = v;
-          }),
-        )
-        .addExtraButton((b) =>
-          b
-            .setIcon('check')
-            .setTooltip('Apply')
-            .onClick(() => {
-              const parsed = Math.max(1, parseInt(units, 10) || 1);
-              const rows = [...(state.toolbarRowsDraft ?? [])];
-              rows[rowIndex] = [{ type: 'spacer', units: parsed }];
-              state.toolbarRowsDraft = rows;
-              redisplay();
-            }),
-        );
-    } else if (item?.type === 'divider') {
-      rowBody.createEl('p', { text: 'Divider', cls: 'vault-terminal-settings-empty' });
-    }
-  });
-
-  new Setting(container)
-    .setName('Reset to defaults')
-    .setDesc('Restore toolbar rows from current registered toolbar tools.')
-    .addExtraButton((b) =>
-      b
-        .setIcon('rotate-ccw')
-        .setTooltip('Reset')
-        .onClick(() => {
-          const legacy = (configManager.get().toolbar ?? []).filter((id) =>
-            toolActions.some((a) => a.id === id),
-          );
-          state.toolbarRowsDraft = [0, 1].map((i) =>
-            legacy[i] ? [{ type: 'tool', toolId: legacy[i] } as ToolbarDraftItem] : [],
-          );
-          if (!state.toolbarRowsDraft[0][0] && toolActions[0]) {
-            state.toolbarRowsDraft[0] = [{ type: 'tool', toolId: toolActions[0].id }];
+  new Setting(groupsBody).addButton((b) =>
+    b
+      .setButtonText('Add group')
+      .setCta()
+      .onClick(() => {
+        new TextPromptModal(app, 'New Action Group', 'Group name', 'AI', async (label) => {
+          const id = label.toLowerCase().replace(/[^a-z0-9_-]+/g, '-') || 'group';
+          if (configManager.getActionGroups().some((g) => g.id === id)) {
+            new Notice(`Group "${id}" already exists.`);
+            return;
           }
-          new Notice('Toolbar rows reset.');
+          const next = [...configManager.getActionGroups(), { id, label, actionIds: [] }];
+          configManager.update({ actionGroups: next });
+          await configManager.save();
           redisplay();
-        }),
-    );
+        }).open();
+      }),
+  );
 }

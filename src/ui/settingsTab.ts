@@ -14,9 +14,7 @@ export class VaultTerminalSettingTab extends PluginSettingTab {
   private activeTab: TabId = 'general';
   private generalState: GeneralTabState = { envSectionOpen: { builtin: false, custom: false } };
   private toolbarState: ToolbarTabState = {
-    toolsSectionOpen: { builtin: false, custom: false },
-    toolbarRowsDraft: null,
-    toolbarRowOpen: {},
+    toolsSectionOpen: { builtin: false, custom: true, groups: false },
   };
   private snippetsState: SnippetsTabState = {
     snippetGroups: ['Common'],
@@ -57,7 +55,7 @@ export class VaultTerminalSettingTab extends PluginSettingTab {
     } else if (this.activeTab === 'profile') {
       renderProfileTab(body, this.app, this.configManager, redisplay);
     } else if (this.activeTab === 'toolbar') {
-      renderToolbarTab(body, this.configManager, this.toolbarState, redisplay);
+      renderToolbarTab(body, this.app, this.configManager, this.toolbarState, redisplay);
     } else if (this.activeTab === 'snippets') {
       renderSnippetsTab(body, this.app, this.configManager, this.snippetsState, redisplay);
     } else if (this.activeTab === 'runtime') {
