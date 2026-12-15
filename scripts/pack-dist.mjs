@@ -1,8 +1,9 @@
 import { execSync } from "child_process";
 import fs from "fs";
 import path from "path";
+import { fileURLToPath } from "url";
 
-const repoRoot = path.resolve(new URL("..", import.meta.url).pathname);
+const repoRoot = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
 const distDir = path.join(repoRoot, "dist");
 const manifest = JSON.parse(fs.readFileSync(path.join(repoRoot, "manifest.json"), "utf-8"));
 const outName = `${manifest.id}-${manifest.version}.zip`;

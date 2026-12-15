@@ -1,8 +1,9 @@
 import fs from "fs";
 import path from "path";
+import { fileURLToPath } from "url";
 
 const pluginId = "obsidian-vault-terminal";
-const repoRoot = path.resolve(new URL("..", import.meta.url).pathname);
+const repoRoot = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
 const distDir = path.join(repoRoot, "dist");
 const requiredEntries = ["main.js", "styles.css", "manifest.json", "python"];
 
