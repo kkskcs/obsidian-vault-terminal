@@ -103,7 +103,18 @@ export function renderVaultTerminalCodeBlock(
   for (const [k, v] of Object.entries(vars)) {
     pre.style.setProperty(k, v);
   }
+  pre.style.backgroundColor = vars['--vt-bg'];
+  pre.style.color = vars['--vt-fg'];
+  if (vars['--vt-font-family']) pre.style.fontFamily = vars['--vt-font-family'];
+  if (vars['--vt-font-size']) pre.style.fontSize = vars['--vt-font-size'];
+  if (vars['--vt-line-height']) pre.style.lineHeight = vars['--vt-line-height'];
 
   const code = pre.createEl('code');
+  code.style.color = 'inherit';
+  code.style.backgroundColor = 'transparent';
+  code.style.fontFamily = 'inherit';
+  code.style.fontSize = 'inherit';
+  code.style.lineHeight = 'inherit';
+  code.style.padding = '0';
   code.innerHTML = renderAnsiToHtml(source);
 }
