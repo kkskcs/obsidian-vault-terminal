@@ -21,6 +21,7 @@ export interface SystemButtonCallbacks {
   onNewWindowClick: () => void;
   onNoteToTerminal: () => void;
   onTerminalToNote: () => void;
+  onSearchClick: () => void;
 }
 
 type SystemButtonDef = {
@@ -40,6 +41,7 @@ const SYSTEM_BUTTONS: SystemButtonDef[] = [
 const BIDIR_BUTTONS: SystemButtonDef[] = [
   { icon: 'file-input', tooltip: 'Note → Terminal', key: 'onNoteToTerminal' },
   { icon: 'file-output', tooltip: 'Terminal → Note', key: 'onTerminalToNote' },
+  { icon: 'search', tooltip: 'Search (Ctrl/Cmd+F)', key: 'onSearchClick' },
 ];
 
 export class Toolbar {
