@@ -18,9 +18,15 @@ test('renderAnsiToHtml converts ANSI codes to spans and escapes raw HTML', () =>
   assert.ok(html.includes('&lt;script&gt;'));
 });
 
-test('buildThemeCssVars maps theme colors to CSS variables', () => {
-  const vars = buildThemeCssVars({ background: '#111111', foreground: '#eeeeee', red: '#ff0000' });
-  assert.equal(vars['--vt-bg'], '#111111');
+test('buildThemeCssVars maps theme colors and terminal typography options to CSS variables', () => {
+  const vars = buildThemeCssVars(
+    { background: '#111111', foreground: '#eeeeee', red: '#ff0000' },
+    { matchObsidianBackground: true, fontFamily: '"JetBrains Mono", monospace', fontSize: 14, lineHeight: 1.3 },
+  );
+  assert.equal(vars['--vt-bg'], 'var(--background-primary)');
   assert.equal(vars['--vt-fg'], '#eeeeee');
   assert.equal(vars['--vt-ansi-red'], '#ff0000');
+  assert.equal(vars['--vt-font-family'], '"JetBrains Mono", monospace');
+  assert.equal(vars['--vt-font-size'], '14px');
+  assert.equal(vars['--vt-line-height'], '1.3');
 });

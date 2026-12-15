@@ -27,6 +27,7 @@ import {
 } from '../utils/fonts';
 import { registerLinkProvider } from './links';
 import { PtyManager } from './pty';
+import { serializeTerminalSelection } from './serializeSelection';
 import { parseObsidianUriFilePath, shellEscape } from './shellEscape';
 
 export const TERMINAL_VIEW_TYPE = 'vault-terminal';
@@ -587,13 +588,10 @@ export class TerminalView extends ItemView {
     }
 
     if (this.terminal?.hasSelection()) {
-      const selected = this.terminal
-        .getSelection()
-        .replace(/\r\n/g, '\n')
-        .replace(/\n+$/, '');
+      const selected = serializeTerminalSelection(this.terminal);
       if (selected) {
         const ts = formatTimestamp(new Date());
-        const block = `\n## Terminal Output (${ts})\n\`\`\`vault-terminal profile=${this.activeProfileName}\n${selected}\n\`\`\`\n`;
+        const block = `\n## Terminal Output (${ts})\n\`\`\`vault-terminal\n${selected}\n\`\`\`\n`;
         await this.app.vault.append(file, block);
         new Notice(`Appended selection to ${file.basename}.`);
         return;
@@ -608,7 +606,7 @@ export class TerminalView extends ItemView {
         return;
       }
       const ts = formatTimestamp(new Date());
-      const block = `\n## Terminal Output (${ts})\n\`\`\`vault-terminal profile=${this.activeProfileName}\n${output}\n\`\`\`\n`;
+      const block = `\n## Terminal Output (${ts})\n\`\`\`vault-terminal\n${output}\n\`\`\`\n`;
       await this.app.vault.append(file, block);
       new Notice(`Appended ${lineCount} lines to ${file.basename}.`);
     };

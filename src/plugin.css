@@ -442,9 +442,9 @@
   padding: 12px 14px;
   border-radius: 6px;
   overflow-x: auto;
-  font-family: var(--font-monospace);
-  font-size: var(--font-ui-small);
-  line-height: 1.4;
+  font-family: var(--vt-font-family, var(--font-monospace));
+  font-size: var(--vt-font-size, var(--font-ui-small));
+  line-height: var(--vt-line-height, 1.4);
 }
 
 .vault-terminal-codeblock .ansi-black-fg { color: var(--vt-ansi-black); }

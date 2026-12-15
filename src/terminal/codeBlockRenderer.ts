@@ -2,6 +2,7 @@ import { AnsiUp } from 'ansi_up';
 import { MarkdownPostProcessorContext } from 'obsidian';
 import { ConfigManager, PREDEFINED_PROFILES, ProfileTheme } from '../config/configManager';
 import { ANSI_PALETTE_KEYS, DEFAULT_PROFILE_NAME } from '../config/themeConstants';
+import { formatTerminalFontFamily, resolveObsidianMonospaceFont } from '../utils/fonts';
 
 export function parseCodeBlockProfile(infoLine: string): string | undefined {
   const match = infoLine.match(/profile=([^\s`]+)/);
@@ -34,12 +35,34 @@ const CSS_VAR_MAP: Record<string, string> = {
   brightWhite: '--vt-ansi-bright-white',
 };
 
-export function buildThemeCssVars(theme: ProfileTheme): Record<string, string> {
+export interface CodeBlockStyleOptions {
+  matchObsidianBackground?: boolean;
+  fontFamily?: string;
+  fontSize?: number;
+  lineHeight?: number;
+}
+
+export function buildThemeCssVars(
+  theme: ProfileTheme,
+  options?: CodeBlockStyleOptions,
+): Record<string, string> {
   const fallback = PREDEFINED_PROFILES.basic.theme;
   const vars: Record<string, string> = {
-    '--vt-bg': theme.background ?? fallback.background ?? '#1e1e1e',
+    '--vt-bg': options?.matchObsidianBackground
+      ? 'var(--background-primary)'
+      : (theme.background ?? fallback.background ?? '#1e1e1e'),
     '--vt-fg': theme.foreground ?? fallback.foreground ?? '#d4d4d4',
   };
+
+  if (options?.fontFamily) {
+    vars['--vt-font-family'] = options.fontFamily;
+  }
+  if (typeof options?.fontSize === 'number' && Number.isFinite(options.fontSize) && options.fontSize >= 6 && options.fontSize <= 72) {
+    vars['--vt-font-size'] = `${options.fontSize}px`;
+  }
+  if (typeof options?.lineHeight === 'number' && Number.isFinite(options.lineHeight) && options.lineHeight >= 1.0 && options.lineHeight <= 3.0) {
+    vars['--vt-line-height'] = String(options.lineHeight);
+  }
 
   for (const key of ANSI_PALETTE_KEYS) {
     const cssVar = CSS_VAR_MAP[key];
@@ -67,8 +90,16 @@ export function renderVaultTerminalCodeBlock(
     PREDEFINED_PROFILES[profileName] ??
     PREDEFINED_PROFILES.basic;
 
+  const opts = cfg.terminalOptions ?? {};
+  const fontFamily = formatTerminalFontFamily(opts.fontFamily, resolveObsidianMonospaceFont());
+
   const pre = el.createEl('pre', { cls: 'vault-terminal-codeblock' });
-  const vars = buildThemeCssVars(profile.theme);
+  const vars = buildThemeCssVars(profile.theme, {
+    matchObsidianBackground: profile.matchObsidianBackground,
+    fontFamily,
+    fontSize: opts.fontSize,
+    lineHeight: opts.lineHeight,
+  });
   for (const [k, v] of Object.entries(vars)) {
     pre.style.setProperty(k, v);
   }
