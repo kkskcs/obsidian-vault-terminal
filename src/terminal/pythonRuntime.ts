@@ -1,4 +1,5 @@
 import { spawn as spawnProcess } from 'child_process';
+import { resolvePythonCandidates } from './pythonCandidates';
 
 export interface RuntimeStatus {
   platform: NodeJS.Platform;
@@ -15,7 +16,7 @@ interface RuntimeCheckOptions {
 }
 
 export async function checkRuntimeStatus(_pluginDir: string, options: RuntimeCheckOptions = {}): Promise<RuntimeStatus> {
-  const candidates = resolvePythonCandidates(options.pythonPath);
+  const candidates = resolvePythonCandidates({ pythonPath: options.pythonPath });
   const backend = process.platform === 'win32' ? 'winpty' : 'posix-pty';
   const script = process.platform === 'win32'
     ? 'import sys; import winpty; print(sys.version.split()[0])'
@@ -50,12 +51,6 @@ export async function checkRuntimeStatus(_pluginDir: string, options: RuntimeChe
     available: false,
     message: getRuntimeFailureMessage(lastError),
   };
-}
-
-function resolvePythonCandidates(pythonPath?: string): string[] {
-  if (pythonPath) return [pythonPath];
-  if (process.env.VAULT_TERMINAL_PYTHON) return [process.env.VAULT_TERMINAL_PYTHON];
-  return process.platform === 'win32' ? ['python3', 'py'] : ['python3'];
 }
 
 function runPythonCheck(pythonPath: string, script: string): Promise<string> {

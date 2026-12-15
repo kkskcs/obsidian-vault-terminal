@@ -1,7 +1,12 @@
 import { ChildProcessWithoutNullStreams, spawn as spawnProcess } from 'child_process';
 import * as path from 'path';
 import { StringDecoder } from 'string_decoder';
-import { LocaleSetting, resolveLocale } from '../config/configManager';
+import { LocaleSetting } from '../config/configManager';
+import {
+  buildLocaleEnv,
+  detectShellCommand,
+  resolvePythonCandidates,
+} from './pythonCandidates';
 
 interface PtyOptions {
   vaultRoot: string;
@@ -97,7 +102,11 @@ class PythonPtyProcess implements PtyProcess {
         continue;
       }
 
-      this.handleMessage(JSON.parse(line) as HelperMessage);
+      try {
+        this.handleMessage(JSON.parse(line) as HelperMessage);
+      } catch (error) {
+        console.warn('[Vault Terminal Python PTY] Ignoring malformed helper output:', line, error);
+      }
     }
   }
 
@@ -146,14 +155,11 @@ export class PtyManager {
       cols = 80,
       rows = 24,
     } = options;
-    const { shell, args } = this.detectShell(shellOverride);
-    const resolvedLocale = resolveLocale(locale, appLocale);
-    const localeEnv: Record<string, string> = resolvedLocale
-      ? { LANG: resolvedLocale, LC_ALL: resolvedLocale }
-      : { LC_CTYPE: 'UTF-8' };
+    const { shell, args } = detectShellCommand({ shellOverride });
+    const localeEnv = buildLocaleEnv(locale, appLocale);
 
     const helperScript = path.join(pluginDir, 'python', 'pty_helper.py');
-    const candidates = this.detectPythonCandidates(pythonPath);
+    const candidates = resolvePythonCandidates({ pythonPath });
 
     let helper: ChildProcessWithoutNullStreams | null = null;
     for (const candidate of candidates) {
@@ -161,6 +167,11 @@ export class PtyManager {
         cwd: vaultRoot,
         stdio: 'pipe',
         windowsHide: true,
+        env: {
+          ...process.env,
+          PYTHONUTF8: '1',
+          PYTHONUNBUFFERED: '1',
+        },
       });
       try {
         await new Promise<void>((resolve, reject) => {
@@ -222,34 +233,5 @@ export class PtyManager {
   kill(): void {
     this.pty?.kill();
     this.pty = null;
-  }
-
-  private detectShell(shellOverride?: string): { shell: string; args: string[] } {
-    const shell = shellOverride
-      || (process.platform === 'win32' ? 'powershell' : (process.env.SHELL ?? '/bin/bash'));
-    const shellName = path.basename(shell).toLowerCase();
-
-    if (process.platform === 'win32') {
-      if (shellName === 'powershell.exe' || shellName === 'pwsh.exe' || shellName === 'pwsh') {
-        return { shell, args: ['-NoLogo'] };
-      }
-      return { shell, args: [] };
-    }
-
-    if (shellName === 'zsh' || shellName === 'bash') {
-      return { shell, args: ['-il'] };
-    }
-
-    if (shellName === 'fish') {
-      return { shell, args: ['--login'] };
-    }
-
-    return { shell, args: [] };
-  }
-
-  private detectPythonCandidates(pythonPath?: string): string[] {
-    if (pythonPath) return [pythonPath];
-    if (process.env.VAULT_TERMINAL_PYTHON) return [process.env.VAULT_TERMINAL_PYTHON];
-    return process.platform === 'win32' ? ['python3', 'py'] : ['python3'];
   }
 }
