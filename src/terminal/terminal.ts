@@ -9,7 +9,7 @@ import { ConfigManager, flattenEnvVars } from '../config/configManager';
 import { DEFAULT_PROFILE_NAME } from '../config/themeConstants';
 import { checkRuntimeStatus } from '../terminal/pythonRuntime';
 import { RuntimeRequiredDialog } from '../ui/dialog';
-import { ActionButton, SystemButtonCallbacks, Toolbar } from '../ui/toolbar';
+import { SystemButtonCallbacks, Toolbar, ToolbarRenderItem } from '../ui/toolbar';
 import {
   getEnabledInternalPlugin,
   getFilePathFromDrop,
@@ -286,27 +286,36 @@ export class TerminalView extends ItemView {
 
   private syncToolbarButtons(): void {
     if (!this.toolbar) return;
-    const actionButtons: ActionButton[] = this.configManager.getToolbarActions().map((action) => ({
-      id: action.id,
-      label: action.label,
-      icon: action.icon ?? 'terminal',
-      onClick: () =>
-        this.actionRegistry.execute(
-          action,
-          (text) => this.ptyManager.write(text),
-          (a) => this.handlePassthrough(a),
-        ),
-    }));
-    this.toolbar.setActionButtons(actionButtons);
+    const items: ToolbarRenderItem[] = [];
+    for (const entry of this.configManager.getToolbarItems()) {
+      if (entry.type === 'divider') {
+        items.push({ type: 'divider' });
+      } else if (entry.type === 'spacer') {
+        items.push({ type: 'spacer', units: entry.units ?? 1 });
+      } else {
+        const action = this.configManager.getActionById(entry.actionId);
+        if (!action) continue;
+        items.push({
+          type: 'action',
+          id: action.id,
+          label: action.label,
+          icon: action.icon ?? 'terminal',
+          variant: action.variant,
+          onClick: () => {
+            void this.actionRegistry.execute(
+              action,
+              (text, opts) => this.sendToTerminal(text, opts),
+            );
+          },
+        });
+      }
+    }
+    this.toolbar.setItems(items);
   }
 
-  sendToTerminal(text: string): void {
+  sendToTerminal(text: string, _options?: { echo?: boolean }): void {
     this.ptyManager.write(text);
-  }
-
-  handlePassthrough(action: string): void {
-    if (action === 'addTerminalOutputToNote') this.addTerminalOutputToNote();
-    else if (action === 'sendSelectedTextToTerminal') this.sendNoteToTerminal();
+    this.terminal?.focus();
   }
 
   private showRuntimeRequiredDialog(): void {

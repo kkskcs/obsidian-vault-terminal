@@ -29,6 +29,8 @@ if (tsTests.length > 0) {
           module.exports = {
             Platform: { isMobileApp: false },
             Notice: class Notice {},
+            Modal: class Modal {},
+            Setting: class Setting {},
             FileSystemAdapter: class FileSystemAdapter {},
             requestUrl: async () => ({ arrayBuffer: new ArrayBuffer(0) }),
           };

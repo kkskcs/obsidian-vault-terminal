@@ -1,115 +1,130 @@
-import { App } from 'obsidian';
-import * as path from 'path';
+import { App, TFile } from 'obsidian';
 import { ActionDef, ActionParam, ConfigManager } from '../config/configManager';
 import { ParamDialog } from '../ui/dialog';
-import { ScriptRunner } from './scriptRunner';
+import { removePluginCommand } from '../utils/obsidianInternals';
 import { TemplateEngine } from './templateEngine';
 
-type SendFn = (text: string) => void;
-type PassthroughFn = (action: string) => void;
+export type ActionSendFn = (text: string, options?: { echo?: boolean }) => void;
 
 export class ActionRegistry {
   private templateEngine = new TemplateEngine();
-  private scriptRunner = new ScriptRunner();
+  private registeredActionIds = new Set<string>();
 
   constructor(
     private readonly app: App,
     private readonly config: ConfigManager,
   ) {}
 
-  registerCommands(
+  syncCommands(
+    pluginId: string,
     addCommand: (id: string, name: string, callback: () => void) => void,
-    send: SendFn,
-    passthrough: PassthroughFn,
+    send: ActionSendFn,
   ): void {
+    for (const oldId of this.registeredActionIds) {
+      removePluginCommand(this.app, `${pluginId}:action:${oldId}`);
+    }
+    this.registeredActionIds.clear();
+
     for (const action of this.config.getActions()) {
-      addCommand(`vault-terminal:${action.id}`, `Vault Terminal: ${action.label}`, () =>
-        this.execute(action, send, passthrough),
-      );
+      this.registeredActionIds.add(action.id);
+      addCommand(`action:${action.id}`, `Action: ${action.label}`, () => {
+        void this.execute(action, send);
+      });
     }
   }
 
-  execute(action: ActionDef, send: SendFn, passthrough: PassthroughFn): void {
-    if (action.mode === 'passthrough' && action.action) {
-      passthrough(action.action);
+  async execute(action: ActionDef, send: ActionSendFn): Promise<void> {
+    const params = action.params ?? [];
+    const promptParams = params.filter(
+      (p): p is Extract<ActionParam, { type: 'prompt' }> => p.type === 'prompt',
+    );
+
+    if (promptParams.length > 0) {
+      new ParamDialog(
+        this.app,
+        action.label,
+        promptParams.map((p) => ({ key: p.key, placeholder: p.placeholder })),
+        (promptValues) => {
+          void this.dispatch(action, promptValues, send);
+        },
+      ).open();
       return;
     }
 
-    const params = action.params ?? [];
-    const prefill = this.resolvePrefill(params);
-    const needsDialog = params.some(
-      (p) => !p.useSelectedText && !p.useCurrentContext && prefill[p.name] === undefined,
-    );
-
-    if (needsDialog) {
-      new ParamDialog(this.app, params, prefill, (filled) => {
-        this.dispatch(action, { ...prefill, ...filled }, send);
-      }).open();
-    } else {
-      this.dispatch(action, prefill, send);
-    }
+    await this.dispatch(action, {}, send);
   }
 
-  private dispatch(action: ActionDef, params: Record<string, string>, send: SendFn): void {
-    switch (action.mode) {
-      case 'template':
-        if (action.command) {
-          send(this.templateEngine.render(action.command, params) + '\n');
-        }
-        break;
-
-      case 'script': {
-        if (!action.script) break;
-        const vaultRoot = this.config.getVaultRoot();
-        const scriptFolder = this.config.getScriptFolder();
-        const scriptPath = path.join(vaultRoot, scriptFolder, action.script);
-        const allowedBase = path.resolve(path.join(vaultRoot, scriptFolder));
-        if (!path.resolve(scriptPath).startsWith(allowedBase + path.sep)) {
-          send(`\r\nScript error: path not allowed.\r\n`);
-          break;
-        }
-        const args = (action.params ?? []).map((p) => params[p.name] ?? '');
-        this.scriptRunner
-          .run(scriptPath, args, vaultRoot)
-          .then((out) => send(out))
-          .catch((e: unknown) => {
-            const msg = e instanceof Error ? e.message : String(e);
-            send(`\r\nScript error: ${msg}\r\n`);
-          });
-        break;
-      }
-
-      case 'uri':
-        if (action.command) {
-          const uri = this.templateEngine.render(action.command, params);
-          window.open(uri);
-        }
-        break;
-
-      case 'context':
-        if (action.command) {
-          send(this.templateEngine.render(action.command, params) + '\n');
-        }
-        break;
-    }
-  }
-
-  private resolvePrefill(params: ActionParam[]): Record<string, string> {
+  async resolveParams(
+    params: ActionParam[],
+    promptValues: Record<string, string> = {},
+  ): Promise<Record<string, string>> {
     const result: Record<string, string> = {};
-    const activeFile = this.app.workspace.getActiveFile();
-    const editor = this.app.workspace.activeEditor?.editor;
 
     for (const param of params) {
-      if (param.useSelectedText && editor) {
-        const selected = editor.getSelection();
-        if (selected) result[param.name] = selected;
-      } else if (param.useCurrentContext && activeFile) {
-        result[param.name] = activeFile.path;
-      } else if (param.default !== undefined) {
-        result[param.name] = param.default;
+      switch (param.type) {
+        case 'snippet':
+          result[param.key] = this.config.getSnippetById(param.id)?.template ?? '';
+          break;
+        case 'filePath':
+          result[param.key] = param.path;
+          break;
+        case 'fileContent':
+          result[param.key] = await this.readVaultFile(param.path);
+          break;
+        case 'currentFilePath':
+          result[param.key] = this.app.workspace.getActiveFile()?.path ?? '';
+          break;
+        case 'currentFileContent': {
+          const activeFile = this.app.workspace.getActiveFile();
+          result[param.key] = activeFile ? await this.readTFile(activeFile) : '';
+          break;
+        }
+        case 'selectedText':
+          result[param.key] = this.app.workspace.activeEditor?.editor?.getSelection() ?? '';
+          break;
+        case 'text':
+          result[param.key] = param.content;
+          break;
+        case 'prompt':
+          result[param.key] = promptValues[param.key] ?? '';
+          break;
       }
     }
 
     return result;
+  }
+
+  private async dispatch(
+    action: ActionDef,
+    promptValues: Record<string, string>,
+    send: ActionSendFn,
+  ): Promise<void> {
+    const resolved = await this.resolveParams(action.params ?? [], promptValues);
+    const rendered = this.templateEngine.render(action.template, resolved);
+    send(rendered, { echo: action.echo });
+  }
+
+  private async readVaultFile(filePath: string): Promise<string> {
+    if (!filePath) return '';
+    try {
+      const abstractFile = this.app.vault.getAbstractFileByPath(filePath);
+      if (abstractFile && 'extension' in abstractFile) {
+        return await this.readTFile(abstractFile as TFile);
+      }
+      if (this.app.vault.adapter?.read) {
+        return await this.app.vault.adapter.read(filePath);
+      }
+    } catch {
+      return '';
+    }
+    return '';
+  }
+
+  private async readTFile(file: TFile): Promise<string> {
+    try {
+      return await this.app.vault.cachedRead(file);
+    } catch {
+      return '';
+    }
   }
 }

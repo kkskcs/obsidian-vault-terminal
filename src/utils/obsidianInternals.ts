@@ -53,6 +53,19 @@ export function serializeWorkspaceItem(item: unknown): SerializedWorkspaceItem |
   return (item as { serialize?: () => SerializedWorkspaceItem } | null | undefined)?.serialize?.();
 }
 
+export function getVaultNewLinkFormat(app: App): 'shortest' | 'relative' | 'absolute' {
+  const format = (app.vault as unknown as { config?: { newLinkFormat?: string } }).config?.newLinkFormat;
+  if (format === 'relative' || format === 'absolute') {
+    return format;
+  }
+  return 'shortest';
+}
+
+export function removePluginCommand(app: App, fullCommandId: string): void {
+  const commands = (app as unknown as { commands?: { removeCommand?: (id: string) => void } }).commands;
+  commands?.removeCommand?.(fullCommandId);
+}
+
 export function getTerminalCellSize(terminal: Terminal): { w: number; h: number } {
   const dims = (
     terminal as unknown as {
