@@ -1,4 +1,4 @@
-import { App, Setting } from 'obsidian';
+import { App, Notice, Setting } from 'obsidian';
 import {
   ConfigManager,
   LOCALE_OPTIONS,
@@ -6,7 +6,14 @@ import {
   normalizeEnvEntry,
   OpenLocation,
 } from '../../config/configManager';
-import { getSystemFonts } from '../../utils/fonts';
+import {
+  DOWNLOADABLE_FONTS,
+  downloadFont,
+  ensureFontLoaded,
+  findDownloadableFontByFamily,
+  isFontDownloaded,
+  removeDownloadedFont,
+} from '../../utils/fonts';
 import { EnvVarModal } from '../modals';
 import { createExpandableSection } from './shared';
 
@@ -17,17 +24,23 @@ export interface GeneralTabState {
 export function renderGeneralTab(
   container: HTMLElement,
   app: App,
+  pluginDir: string,
   configManager: ConfigManager,
   state: GeneralTabState,
   redisplay: () => void,
 ): void {
-  renderTerminalOptions(container, configManager);
+  renderTerminalOptions(container, pluginDir, configManager, redisplay);
   renderHistorySection(container, configManager);
   renderAddToNoteSection(container, configManager);
   renderEnvSection(container, app, configManager, state, redisplay);
 }
 
-function renderTerminalOptions(container: HTMLElement, configManager: ConfigManager): void {
+function renderTerminalOptions(
+  container: HTMLElement,
+  pluginDir: string,
+  configManager: ConfigManager,
+  redisplay: () => void,
+): void {
   container.createEl('h3', { text: 'Terminal Options' });
 
   const opts = configManager.get().terminalOptions ?? {};
@@ -44,23 +57,81 @@ function renderTerminalOptions(container: HTMLElement, configManager: ConfigMana
       return dd;
     });
 
-  new Setting(container)
+  const currentFont = opts.fontFamily ?? '';
+  const selectedCatalogFont = findDownloadableFontByFamily(currentFont);
+  const fontSetting = new Setting(container)
     .setName('Font')
-    .setDesc('Monospace font for the terminal.')
+    .setDesc('Use Obsidian monospace font or download a bundled terminal font.')
     .addDropdown((dd) => {
-      dd.addOption('', '⚙ System default');
-      dd.setValue(opts.fontFamily ?? '').onChange(async (v) => {
+      dd.addOption('', '⚙ System / Obsidian default');
+      for (const font of DOWNLOADABLE_FONTS) {
+        const suffix = isFontDownloaded(pluginDir, font) ? '(Downloaded)' : '(Download)';
+        dd.addOption(font.fontFamily, `${font.label} ${suffix}`);
+      }
+      if (currentFont && !selectedCatalogFont) {
+        dd.addOption(currentFont, `${currentFont} (Custom)`);
+      }
+      dd.setValue(currentFont).onChange(async (selectedFamily) => {
+        if (!selectedFamily) {
+          configManager.update({
+            terminalOptions: { ...configManager.get().terminalOptions, fontFamily: '' },
+          });
+          await configManager.save();
+          redisplay();
+          return;
+        }
+
+        const font = findDownloadableFontByFamily(selectedFamily);
+        if (font && !isFontDownloaded(pluginDir, font)) {
+          dd.setDisabled(true);
+          new Notice(`Downloading ${font.label}...`);
+          try {
+            await downloadFont(pluginDir, font);
+            await ensureFontLoaded(pluginDir, font.fontFamily);
+            configManager.update({
+              terminalOptions: {
+                ...configManager.get().terminalOptions,
+                fontFamily: font.fontFamily,
+              },
+            });
+            await configManager.save();
+            new Notice(`${font.label} ready.`);
+            redisplay();
+          } catch (error) {
+            console.error(`Failed to download font ${font.label}`, error);
+            new Notice(`Failed to download ${font.label}.`);
+            dd.setValue(configManager.get().terminalOptions?.fontFamily ?? '');
+            dd.setDisabled(false);
+          }
+          return;
+        }
+
+        await ensureFontLoaded(pluginDir, selectedFamily);
         configManager.update({
-          terminalOptions: { ...configManager.get().terminalOptions, fontFamily: v },
+          terminalOptions: { ...configManager.get().terminalOptions, fontFamily: selectedFamily },
         });
         await configManager.save();
-      });
-      getSystemFonts().then((fonts) => {
-        for (const font of fonts) dd.addOption(font, font);
-        dd.setValue(configManager.get().terminalOptions?.fontFamily ?? '');
+        redisplay();
       });
       return dd;
     });
+
+  if (selectedCatalogFont && isFontDownloaded(pluginDir, selectedCatalogFont)) {
+    fontSetting.addExtraButton((b) =>
+      b
+        .setIcon('trash')
+        .setTooltip('Remove downloaded font')
+        .onClick(async () => {
+          await removeDownloadedFont(pluginDir, selectedCatalogFont.id);
+          configManager.update({
+            terminalOptions: { ...configManager.get().terminalOptions, fontFamily: '' },
+          });
+          await configManager.save();
+          new Notice(`Removed ${selectedCatalogFont.label}.`);
+          redisplay();
+        }),
+    );
+  }
 
   new Setting(container)
     .setName('Font size')

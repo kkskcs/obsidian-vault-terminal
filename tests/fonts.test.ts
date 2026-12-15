@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import test from 'node:test';
+import {
+  DOWNLOADABLE_FONTS,
+  downloadFont,
+  findDownloadableFontByFamily,
+  isFontDownloaded,
+  removeDownloadedFont,
+} from '../src/utils/fonts';
+
+test('DOWNLOADABLE_FONTS catalog has unique ids, fontFamilies, and valid URLs', () => {
+  const ids = new Set<string>();
+  const families = new Set<string>();
+  for (const font of DOWNLOADABLE_FONTS) {
+    assert.ok(!ids.has(font.id), `Duplicate font id: ${font.id}`);
+    assert.ok(!families.has(font.fontFamily), `Duplicate fontFamily: ${font.fontFamily}`);
+    ids.add(font.id);
+    families.add(font.fontFamily);
+    assert.equal(font.files.length, 2);
+    for (const file of font.files) {
+      assert.ok(file.url.startsWith('https://'));
+    }
+  }
+  assert.ok(findDownloadableFontByFamily('JetBrainsMono Nerd Font Mono'));
+});
+
+test('downloadFont, isFontDownloaded, and removeDownloadedFont manage local cache', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-fonts-'));
+  const font = DOWNLOADABLE_FONTS[0];
+  try {
+    assert.equal(isFontDownloaded(tmpDir, font), false);
+    await downloadFont(tmpDir, font, async () => new Uint8Array([1, 2, 3, 4]).buffer);
+    assert.equal(isFontDownloaded(tmpDir, font), true);
+    await removeDownloadedFont(tmpDir, font.id);
+    assert.equal(isFontDownloaded(tmpDir, font), false);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('downloadFont cleans up partial files on failure', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-fonts-fail-'));
+  const font = DOWNLOADABLE_FONTS[0];
+  let count = 0;
+  try {
+    await assert.rejects(
+      () =>
+        downloadFont(tmpDir, font, async () => {
+          count++;
+          if (count === 2) throw new Error('network error');
+          return new Uint8Array([1, 2, 3]).buffer;
+        }),
+      /network error/,
+    );
+    assert.equal(isFontDownloaded(tmpDir, font), false);
+    assert.equal(fs.existsSync(path.join(tmpDir, 'fonts', font.id)), false);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

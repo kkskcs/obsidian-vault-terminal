@@ -46,7 +46,14 @@ export class VaultTerminalSettingTab extends PluginSettingTab {
     const redisplay = () => this.display();
 
     if (this.activeTab === 'general') {
-      renderGeneralTab(body, this.app, this.configManager, this.generalState, redisplay);
+      renderGeneralTab(
+        body,
+        this.app,
+        this.vaultTerminalPlugin.getPluginDirectory(),
+        this.configManager,
+        this.generalState,
+        redisplay,
+      );
     } else if (this.activeTab === 'profile') {
       renderProfileTab(body, this.app, this.configManager, redisplay);
     } else if (this.activeTab === 'toolbar') {

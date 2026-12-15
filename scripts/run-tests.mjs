@@ -30,6 +30,7 @@ if (tsTests.length > 0) {
             Platform: { isMobileApp: false },
             Notice: class Notice {},
             FileSystemAdapter: class FileSystemAdapter {},
+            requestUrl: async () => ({ arrayBuffer: new ArrayBuffer(0) }),
           };
         `,
         loader: "js",

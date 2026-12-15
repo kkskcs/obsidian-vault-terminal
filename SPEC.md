@@ -42,6 +42,9 @@
 
 #### 2.1.3 테마/스타일 및 열기 동작
 - **기본 프로필**: `basic` (Obsidian 배경색 동기화 `matchObsidianBackground` 옵션 지원)
+- **폰트**:
+  - 미지정 시 Obsidian `--font-monospace` CSS 변수 자동 적용
+  - 설정에서 대표 무료 모노스페이스 폰트(Nerd Fonts, IBM Plex Mono, Nanum Gothic Coding 등) 선택 시 `<pluginDir>/fonts/`에 다운로드·캐시 후 `FontFace` API로 즉시 로드
 - **커스터마이즈**: 설정 UI 또는 `data.json`에서 `terminalOptions` 수정 가능
     - `fontFamily`, `fontSize`, `lineHeight`, `cursorStyle`, `scrollback`
 - **열기 동작 (`openBehavior`)**: `location` (`tab` | `split-right` | `split-left` | `split-down` | `split-up`) 및 `pinned` 여부 설정 가능

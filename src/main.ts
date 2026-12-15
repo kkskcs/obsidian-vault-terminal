@@ -5,6 +5,7 @@ import { ConfigManager } from './config/configManager';
 import { TERMINAL_VIEW_TYPE, TerminalView } from './terminal/terminal';
 import { registerCustomIcons } from './ui/iconRegistry';
 import { VaultTerminalSettingTab } from './ui/settingsTab';
+import { ensureFontLoaded } from './utils/fonts';
 import {
   createLeafInTabGroup,
   openPluginSettingsTab,
@@ -33,6 +34,7 @@ export default class VaultTerminalPlugin extends Plugin {
 
     this.configManager = new ConfigManager(this.app, this);
     await this.configManager.load();
+    void ensureFontLoaded(pluginDir, this.configManager.get().terminalOptions?.fontFamily);
     this.actionRegistry = new ActionRegistry(this.app, this.configManager);
 
     this.registerView(
