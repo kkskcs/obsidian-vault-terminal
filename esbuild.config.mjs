@@ -34,6 +34,24 @@ function copyStaticAssets() {
 	copyPythonHelper();
 }
 
+const patchXtermWebglFontPlugin = {
+	name: "patch-xterm-webgl-font",
+	setup(build) {
+		build.onLoad({ filter: /@xterm[\\/]addon-webgl[\\/]lib[\\/]addon-webgl\.js$/ }, (args) => {
+			let contents = fs.readFileSync(args.path, "utf8");
+			const tmpCtxRe = /this\._tmpCtx\.font=`(\$\{\w+\}) (\$\{\w+\} \$\{this\._config\.fontSize\*this\._config\.devicePixelRatio\}px \$\{this\._config\.fontFamily\})`/;
+			const getFontRe = /_getFont\((\w+),(\w+),(\w+)\)\{return`(\$\{\w+\?"italic":""\}) ([^`]+)`\}/;
+			if (!tmpCtxRe.test(contents) || !getFontRe.test(contents)) {
+				throw new Error("patch-xterm-webgl-font: expected font template patterns not found in addon-webgl.js");
+			}
+			contents = contents
+				.replace(tmpCtxRe, "this._tmpCtx.font=`$1 $2`.trimStart()")
+				.replace(getFontRe, "_getFont($1,$2,$3){return`$4 $5`.trimStart()}");
+			return { contents, loader: "js" };
+		});
+	},
+};
+
 const context = await esbuild.context({
 	banner: {
 		js: banner,
@@ -63,6 +81,7 @@ const context = await esbuild.context({
 	treeShaking: true,
 	outfile: path.join(distDir, "main.js"),
 	minify: prod,
+	plugins: [patchXtermWebglFontPlugin],
 });
 
 function buildStyles() {
