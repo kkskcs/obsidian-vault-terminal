@@ -328,9 +328,9 @@ export class TerminalView extends ItemView {
     this.terminal.refresh(0, this.terminal.rows - 1);
   }
 
-  private resolvedFontFamily(): string | undefined {
+  private resolvedFontFamily(): string {
     const cfg = this.configManager.get();
-    return formatTerminalFontFamily(cfg.terminalOptions?.fontFamily, resolveObsidianMonospaceFont());
+    return formatTerminalFontFamily(cfg.terminalOptions?.fontFamily, resolveObsidianMonospaceFont()) ?? 'monospace';
   }
 
   private resolvedFontSize(): number {
@@ -343,7 +343,7 @@ export class TerminalView extends ItemView {
 
   private resolvedLineHeight(): number {
     const raw = this.configManager.get().terminalOptions?.lineHeight;
-    if (typeof raw === 'number' && Number.isFinite(raw) && raw >= 0.8 && raw <= 3.0) {
+    if (typeof raw === 'number' && Number.isFinite(raw) && raw >= 1.0 && raw <= 3.0) {
       return raw;
     }
     return 1.0;
