@@ -446,3 +446,131 @@
   width: 5px;
   height: 5px;
 }
+
+/* Fullscreen terminal */
+.vault-terminal-container.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background-color: var(--background-primary);
+}
+
+/* Terminal search bar */
+.vault-terminal-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--background-modifier-border);
+  background-color: var(--background-secondary);
+  flex-shrink: 0;
+}
+
+.vault-terminal-search-bar.is-hidden {
+  display: none;
+}
+
+.vault-terminal-search-input {
+  flex: 1;
+  min-width: 120px;
+}
+
+/* System popup modals */
+.vault-terminal-popup-search {
+  margin-bottom: 10px;
+}
+
+.vault-terminal-popup-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.vault-terminal-popup-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 6px;
+  background-color: var(--background-secondary);
+}
+
+.vault-terminal-popup-item.is-clickable {
+  cursor: pointer;
+}
+
+.vault-terminal-popup-item.is-clickable:hover {
+  background-color: var(--background-modifier-hover);
+}
+
+.vault-terminal-popup-item-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.vault-terminal-popup-item-title {
+  font-family: var(--font-monospace);
+  font-size: var(--font-ui-small);
+  overflow-wrap: anywhere;
+}
+
+.vault-terminal-popup-item-sub {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+
+.vault-terminal-popup-profile-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* vault-terminal codeblock renderer */
+.vault-terminal-codeblock {
+  background-color: var(--vt-bg, #1e1e1e);
+  color: var(--vt-fg, #d4d4d4);
+  padding: 12px 14px;
+  border-radius: 6px;
+  overflow-x: auto;
+  font-family: var(--font-monospace);
+  font-size: var(--font-ui-small);
+  line-height: 1.4;
+}
+
+.vault-terminal-codeblock .ansi-black-fg { color: var(--vt-ansi-black); }
+.vault-terminal-codeblock .ansi-red-fg { color: var(--vt-ansi-red); }
+.vault-terminal-codeblock .ansi-green-fg { color: var(--vt-ansi-green); }
+.vault-terminal-codeblock .ansi-yellow-fg { color: var(--vt-ansi-yellow); }
+.vault-terminal-codeblock .ansi-blue-fg { color: var(--vt-ansi-blue); }
+.vault-terminal-codeblock .ansi-magenta-fg { color: var(--vt-ansi-magenta); }
+.vault-terminal-codeblock .ansi-cyan-fg { color: var(--vt-ansi-cyan); }
+.vault-terminal-codeblock .ansi-white-fg { color: var(--vt-ansi-white); }
+.vault-terminal-codeblock .ansi-bright-black-fg { color: var(--vt-ansi-bright-black); }
+.vault-terminal-codeblock .ansi-bright-red-fg { color: var(--vt-ansi-bright-red); }
+.vault-terminal-codeblock .ansi-bright-green-fg { color: var(--vt-ansi-bright-green); }
+.vault-terminal-codeblock .ansi-bright-yellow-fg { color: var(--vt-ansi-bright-yellow); }
+.vault-terminal-codeblock .ansi-bright-blue-fg { color: var(--vt-ansi-bright-blue); }
+.vault-terminal-codeblock .ansi-bright-magenta-fg { color: var(--vt-ansi-bright-magenta); }
+.vault-terminal-codeblock .ansi-bright-cyan-fg { color: var(--vt-ansi-bright-cyan); }
+.vault-terminal-codeblock .ansi-bright-white-fg { color: var(--vt-ansi-bright-white); }
+
+.vault-terminal-codeblock .ansi-black-bg { background-color: var(--vt-ansi-black); }
+.vault-terminal-codeblock .ansi-red-bg { background-color: var(--vt-ansi-red); }
+.vault-terminal-codeblock .ansi-green-bg { background-color: var(--vt-ansi-green); }
+.vault-terminal-codeblock .ansi-yellow-bg { background-color: var(--vt-ansi-yellow); }
+.vault-terminal-codeblock .ansi-blue-bg { background-color: var(--vt-ansi-blue); }
+.vault-terminal-codeblock .ansi-magenta-bg { background-color: var(--vt-ansi-magenta); }
+.vault-terminal-codeblock .ansi-cyan-bg { background-color: var(--vt-ansi-cyan); }
+.vault-terminal-codeblock .ansi-white-bg { background-color: var(--vt-ansi-white); }
+.vault-terminal-codeblock .ansi-bright-black-bg { background-color: var(--vt-ansi-bright-black); }
+.vault-terminal-codeblock .ansi-bright-red-bg { background-color: var(--vt-ansi-bright-red); }
+.vault-terminal-codeblock .ansi-bright-green-bg { background-color: var(--vt-ansi-bright-green); }
+.vault-terminal-codeblock .ansi-bright-yellow-bg { background-color: var(--vt-ansi-bright-yellow); }
+.vault-terminal-codeblock .ansi-bright-blue-bg { background-color: var(--vt-ansi-bright-blue); }
+.vault-terminal-codeblock .ansi-bright-magenta-bg { background-color: var(--vt-ansi-bright-magenta); }
+.vault-terminal-codeblock .ansi-bright-cyan-bg { background-color: var(--vt-ansi-bright-cyan); }
+.vault-terminal-codeblock .ansi-bright-white-bg { background-color: var(--vt-ansi-bright-white); }

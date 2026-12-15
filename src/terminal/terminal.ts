@@ -1,14 +1,21 @@
 import { FitAddon } from '@xterm/addon-fit';
+import { SearchAddon } from '@xterm/addon-search';
 import { Unicode11Addon } from '@xterm/addon-unicode11';
 import { WebLinksAddon } from '@xterm/addon-web-links';
 import { WebglAddon } from '@xterm/addon-webgl';
 import { Terminal } from '@xterm/xterm';
-import { ItemView, Notice, Scope, WorkspaceLeaf, getLanguage } from 'obsidian';
+import { ItemView, MarkdownView, Notice, Scope, setIcon, TFile, WorkspaceLeaf, getLanguage } from 'obsidian';
 import { ActionRegistry } from '../actions/actionRegistry';
-import { ConfigManager, flattenEnvVars } from '../config/configManager';
+import { ConfigManager, flattenEnvVars, PREDEFINED_PROFILES } from '../config/configManager';
 import { DEFAULT_PROFILE_NAME } from '../config/themeConstants';
 import { checkRuntimeStatus } from '../terminal/pythonRuntime';
 import { RuntimeRequiredDialog } from '../ui/dialog';
+import {
+  AddToNoteLinesModal,
+  EnvPopupModal,
+  HistoryPopupModal,
+  ProfilePopupModal,
+} from '../ui/terminalModals';
 import { SystemButtonCallbacks, Toolbar, ToolbarRenderItem } from '../ui/toolbar';
 import {
   getEnabledInternalPlugin,
@@ -20,6 +27,7 @@ import {
   formatTerminalFontFamily,
   resolveObsidianMonospaceFont,
 } from '../utils/fonts';
+import { formatHistoryTimestamp, HistoryLineTracker, HistoryManager } from './history';
 import { registerLinkProvider } from './links';
 import { PtyManager } from './pty';
 import { parseObsidianUriFilePath, shellEscape } from './shellEscape';
@@ -29,7 +37,11 @@ export const TERMINAL_VIEW_TYPE = 'vault-terminal';
 export class TerminalView extends ItemView {
   private terminal: Terminal | null = null;
   private fitAddon: FitAddon | null = null;
+  private searchAddon: SearchAddon | null = null;
   private webglAddon: WebglAddon | null = null;
+  private xtermEl: HTMLElement | null = null;
+  private searchBarEl: HTMLElement | null = null;
+  private searchInputEl: HTMLInputElement | null = null;
   private ptyManager: PtyManager;
   private toolbar: Toolbar | null = null;
   private terminalScope: Scope;
@@ -38,6 +50,11 @@ export class TerminalView extends ItemView {
   private resizeTimer: ReturnType<typeof setTimeout> | null = null;
   private configManager: ConfigManager;
   private actionRegistry: ActionRegistry;
+  private historyManager: HistoryManager;
+  private historyTracker = new HistoryLineTracker();
+  private activeProfileName = DEFAULT_PROFILE_NAME;
+  private lastMarkdownFile: TFile | null = null;
+  private isFullscreen = false;
 
   constructor(
     leaf: WorkspaceLeaf,
@@ -51,6 +68,7 @@ export class TerminalView extends ItemView {
     this.terminalScope = new Scope();
     this.configManager = configManager;
     this.actionRegistry = actionRegistry;
+    this.historyManager = new HistoryManager(this.app, configManager);
   }
 
   getViewType(): string {
@@ -86,25 +104,38 @@ export class TerminalView extends ItemView {
     const toolbarEl = container.createDiv({ cls: 'vault-terminal-toolbar' });
     const callbacks: SystemButtonCallbacks = {
       onEnvClick: () => this.showEnvPopup(),
-      onHistoryClick: () => this.showHistoryPopup(),
+      onHistoryClick: () => {
+        void this.showHistoryPopup();
+      },
       onProfileClick: () => this.showProfilePopup(),
       onFullscreenClick: () => this.toggleFullscreen(),
-      onNewWindowClick: () => this.openNewWindow(),
-      onNoteToTerminal: () => this.sendNoteToTerminal(),
-      onTerminalToNote: () => this.addTerminalOutputToNote(),
+      onNewWindowClick: () => {
+        void this.openNewWindow();
+      },
+      onNoteToTerminal: () => {
+        void this.sendNoteToTerminal();
+      },
+      onTerminalToNote: () => {
+        void this.addTerminalOutputToNote();
+      },
+      onSearchClick: () => this.toggleSearchBar(),
     };
     this.toolbar = new Toolbar(toolbarEl, this.app, callbacks);
     this.syncToolbarButtons();
 
+    this.createSearchBar(container);
+
     const xtermEl = container.createDiv({ cls: 'vault-terminal-xterm' });
+    this.xtermEl = xtermEl;
 
     this.fitAddon = new FitAddon();
+    this.searchAddon = new SearchAddon();
     const unicode11 = new Unicode11Addon();
     const opts = this.configManager.get().terminalOptions ?? {};
     await ensureFontLoaded(this.pluginDir, opts.fontFamily);
     const initConfig = this.configManager.get();
-    const profileName = initConfig.defaultProfile ?? DEFAULT_PROFILE_NAME;
-    const profile = initConfig.profiles?.[profileName];
+    this.activeProfileName = initConfig.defaultProfile ?? DEFAULT_PROFILE_NAME;
+    const profile = initConfig.profiles?.[this.activeProfileName] ?? PREDEFINED_PROFILES[this.activeProfileName];
     const obsidianBg = getComputedStyle(document.body).getPropertyValue('--background-primary').trim();
     const resolvedBg = profile?.matchObsidianBackground
       ? (obsidianBg || '#1e1e1e')
@@ -119,6 +150,7 @@ export class TerminalView extends ItemView {
       theme: { ...profile?.theme, background: resolvedBg },
     });
     this.terminal.loadAddon(this.fitAddon);
+    this.terminal.loadAddon(this.searchAddon);
     this.terminal.loadAddon(unicode11);
     this.terminal.loadAddon(
       new WebLinksAddon((_e, uri) => {
@@ -176,6 +208,24 @@ export class TerminalView extends ItemView {
     });
     this.register(unsubscribe);
 
+    this.terminalScope.register(['Mod'], 'f', (e) => {
+      e.preventDefault();
+      this.toggleSearchBar();
+      return false;
+    });
+
+    const initialMd = this.app.workspace.getActiveViewOfType(MarkdownView);
+    if (initialMd?.file) {
+      this.lastMarkdownFile = initialMd.file;
+    }
+    this.registerEvent(
+      this.app.workspace.on('active-leaf-change', (leaf) => {
+        if (leaf?.view instanceof MarkdownView && leaf.view.file) {
+          this.lastMarkdownFile = leaf.view.file;
+        }
+      }),
+    );
+
     if (this.terminal.textarea) {
       this.terminal.textarea.addEventListener('focus', () => {
         if (!this.scopeActive) {
@@ -219,7 +269,12 @@ export class TerminalView extends ItemView {
       }
       this.leaf.detach();
     });
-    this.terminal.onData((data) => this.ptyManager.write(data));
+    this.terminal.onData((data) => {
+      this.ptyManager.write(data);
+      for (const cmd of this.historyTracker.feed(data)) {
+        void this.historyManager.record(cmd);
+      }
+    });
 
     const onDocDragOver = (e: DragEvent) => {
       if (xtermEl.contains(e.target as Node)) e.preventDefault();
@@ -358,11 +413,201 @@ export class TerminalView extends ItemView {
     return 1.0;
   }
 
-  private showEnvPopup(): void {}
-  private showHistoryPopup(): void {}
-  private showProfilePopup(): void {}
-  private toggleFullscreen(): void {}
-  private openNewWindow(): void {}
-  private sendNoteToTerminal(): void {}
-  private addTerminalOutputToNote(): void {}
+  private createSearchBar(container: HTMLElement): void {
+    const bar = container.createDiv({ cls: 'vault-terminal-search-bar is-hidden' });
+    this.searchBarEl = bar;
+
+    const input = bar.createEl('input', {
+      type: 'text',
+      cls: 'vault-terminal-search-input',
+      placeholder: 'Search terminal...',
+    });
+    this.searchInputEl = input;
+
+    input.addEventListener('input', () => {
+      if (input.value) {
+        this.searchAddon?.findNext(input.value);
+      } else {
+        this.searchAddon?.clearDecorations();
+      }
+    });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (e.shiftKey) this.searchAddon?.findPrevious(input.value);
+        else this.searchAddon?.findNext(input.value);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        this.toggleSearchBar(false);
+      }
+    });
+
+    const prevBtn = bar.createEl('button', { cls: 'vault-terminal-icon-btn' });
+    setIcon(prevBtn, 'chevron-up');
+    prevBtn.addEventListener('click', () => {
+      if (input.value) this.searchAddon?.findPrevious(input.value);
+    });
+
+    const nextBtn = bar.createEl('button', { cls: 'vault-terminal-icon-btn' });
+    setIcon(nextBtn, 'chevron-down');
+    nextBtn.addEventListener('click', () => {
+      if (input.value) this.searchAddon?.findNext(input.value);
+    });
+
+    const closeBtn = bar.createEl('button', { cls: 'vault-terminal-icon-btn' });
+    setIcon(closeBtn, 'x');
+    closeBtn.addEventListener('click', () => this.toggleSearchBar(false));
+  }
+
+  private toggleSearchBar(force?: boolean): void {
+    if (!this.searchBarEl) return;
+    const show = force ?? this.searchBarEl.hasClass('is-hidden');
+    this.searchBarEl.toggleClass('is-hidden', !show);
+    if (show) {
+      this.searchInputEl?.focus();
+      this.searchInputEl?.select();
+    } else {
+      this.searchAddon?.clearDecorations();
+      this.terminal?.focus();
+    }
+    this.scheduleFitAndResizePty();
+  }
+
+  private applyProfileTheme(profileName: string): void {
+    if (!this.terminal || !this.xtermEl) return;
+    const cfg = this.configManager.get();
+    const profile = cfg.profiles?.[profileName] ?? PREDEFINED_PROFILES[profileName];
+    if (!profile) return;
+
+    const bg = profile.matchObsidianBackground
+      ? (getComputedStyle(document.body).getPropertyValue('--background-primary').trim() || '#1e1e1e')
+      : (profile.theme.background ?? '#1e1e1e');
+    this.terminal.options.theme = { ...profile.theme, background: bg };
+    this.xtermEl.style.background = bg;
+    this.webglAddon?.clearTextureAtlas?.();
+    this.terminal.clearTextureAtlas?.();
+  }
+
+  private getTargetMarkdownViewAndFile(): { view: MarkdownView | null; file: TFile | null } {
+    const active = this.app.workspace.getActiveViewOfType(MarkdownView);
+    if (active?.file) {
+      return { view: active, file: active.file };
+    }
+    if (this.lastMarkdownFile) {
+      const mdLeaves = this.app.workspace.getLeavesOfType('markdown');
+      const matching = mdLeaves.find(
+        (l) => l.view instanceof MarkdownView && l.view.file?.path === this.lastMarkdownFile?.path,
+      );
+      return {
+        view: matching?.view instanceof MarkdownView ? matching.view : null,
+        file: this.lastMarkdownFile,
+      };
+    }
+    const firstMd = this.app.workspace.getLeavesOfType('markdown')[0];
+    if (firstMd?.view instanceof MarkdownView && firstMd.view.file) {
+      return { view: firstMd.view, file: firstMd.view.file };
+    }
+    return { view: null, file: null };
+  }
+
+  private captureRecentLines(maxLines: number): string {
+    if (!this.terminal) return '';
+    const buf = this.terminal.buffer.active;
+    const endRow = Math.min(buf.length - 1, buf.baseY + buf.cursorY);
+    const lines: string[] = [];
+    for (let i = endRow; i >= 0 && lines.length < maxLines; i--) {
+      const line = buf.getLine(i);
+      const text = line ? line.translateToString(true) : '';
+      if (lines.length === 0 && text === '') continue;
+      lines.push(text);
+    }
+    return lines.reverse().join('\n');
+  }
+
+  private showEnvPopup(): void {
+    new EnvPopupModal(
+      this.app,
+      this.configManager.getVaultRoot(),
+      this.pluginDir,
+      this.configManager,
+    ).open();
+  }
+
+  private async showHistoryPopup(): Promise<void> {
+    const entries = await this.historyManager.loadEntries();
+    new HistoryPopupModal(this.app, entries, (command) => {
+      this.sendToTerminal(command + '\n');
+    }).open();
+  }
+
+  private showProfilePopup(): void {
+    new ProfilePopupModal(this.app, this.configManager, this.activeProfileName, (name) => {
+      this.activeProfileName = name;
+      this.applyProfileTheme(name);
+    }).open();
+  }
+
+  private toggleFullscreen(): void {
+    this.isFullscreen = !this.isFullscreen;
+    this.contentEl.toggleClass('is-fullscreen', this.isFullscreen);
+    this.scheduleFitAndResizePty();
+    this.terminal?.focus();
+  }
+
+  private async openNewWindow(): Promise<void> {
+    try {
+      const leaf = this.app.workspace.openPopoutLeaf();
+      await leaf.setViewState({ type: TERMINAL_VIEW_TYPE, active: true });
+      this.app.workspace.revealLeaf(leaf);
+    } catch (error) {
+      console.error('Failed to open terminal in new window', error);
+      new Notice('Vault Terminal: Failed to open new window.');
+    }
+  }
+
+  private async sendNoteToTerminal(): Promise<void> {
+    const { view, file } = this.getTargetMarkdownViewAndFile();
+    const selection = view?.editor?.getSelection();
+    if (selection) {
+      this.sendToTerminal(selection);
+      return;
+    }
+    if (file) {
+      const content = await this.app.vault.cachedRead(file);
+      if (content) {
+        this.sendToTerminal(content);
+        return;
+      }
+    }
+    new Notice('No active note or selected text to send.');
+  }
+
+  private async addTerminalOutputToNote(): Promise<void> {
+    const { file } = this.getTargetMarkdownViewAndFile();
+    if (!file) {
+      new Notice('No active note to append terminal output.');
+      return;
+    }
+
+    const cfg = this.configManager.get().addToNote ?? { lines: 200, askLines: true };
+    const appendOutput = async (lineCount: number) => {
+      const output = this.captureRecentLines(lineCount);
+      if (!output) {
+        new Notice('Terminal buffer is empty.');
+        return;
+      }
+      const ts = formatHistoryTimestamp(new Date());
+      const block = `\n## Terminal Output (${ts})\n\`\`\`vault-terminal profile=${this.activeProfileName}\n${output}\n\`\`\`\n`;
+      await this.app.vault.append(file, block);
+      new Notice(`Appended ${lineCount} lines to ${file.basename}.`);
+    };
+
+    if (cfg.askLines) {
+      new AddToNoteLinesModal(this.app, cfg.lines, (lines) => {
+        void appendOutput(lines);
+      }).open();
+    } else {
+      await appendOutput(cfg.lines);
+    }
+  }
 }
