@@ -43,21 +43,25 @@ test('downloadFont, isFontDownloaded, and removeDownloadedFont manage local cach
   }
 });
 
-test('sanitizeFontFamilyList strips empty tokens, empty quotes, and unresolved var()', () => {
+test('sanitizeFontFamilyList strips empty tokens, Obsidian ?? sentinels, and unresolved var()', () => {
   assert.equal(
     sanitizeFontFamilyList(", , ui-monospace, 'SF Mono', , monospace"),
     "ui-monospace, 'SF Mono', monospace",
+  );
+  assert.equal(
+    sanitizeFontFamilyList('??, ??, ui-monospace, SFMono-Regular, "Cascadia Mono", Menlo, monospace'),
+    'ui-monospace, SFMono-Regular, "Cascadia Mono", Menlo, monospace',
   );
   assert.equal(sanitizeFontFamilyList('"", \'\', var(--font-monospace-default)'), undefined);
 });
 
 test('formatTerminalFontFamily quotes multi-word fonts and applies fallback', () => {
   assert.equal(
-    formatTerminalFontFamily('JetBrainsMono Nerd Font Mono', ', , ui-monospace, monospace'),
+    formatTerminalFontFamily('JetBrainsMono Nerd Font Mono', '??, ??, ui-monospace, monospace'),
     '"JetBrainsMono Nerd Font Mono", ui-monospace, monospace',
   );
   assert.equal(
-    formatTerminalFontFamily('', ', , ui-monospace, monospace'),
+    formatTerminalFontFamily('', '??, ??, ui-monospace, monospace'),
     'ui-monospace, monospace',
   );
 });
@@ -83,21 +87,25 @@ test('downloadFont cleans up partial files on failure', async () => {
   }
 });
 
-test('sanitizeFontFamilyList strips empty tokens, empty quotes, and unresolved var()', () => {
+test('sanitizeFontFamilyList strips empty tokens, Obsidian ?? sentinels, and unresolved var()', () => {
   assert.equal(
     sanitizeFontFamilyList(", , ui-monospace, 'SF Mono', , monospace"),
     "ui-monospace, 'SF Mono', monospace",
+  );
+  assert.equal(
+    sanitizeFontFamilyList('??, ??, ui-monospace, SFMono-Regular, "Cascadia Mono", Menlo, monospace'),
+    'ui-monospace, SFMono-Regular, "Cascadia Mono", Menlo, monospace',
   );
   assert.equal(sanitizeFontFamilyList('"", \'\', var(--font-monospace-default)'), undefined);
 });
 
 test('formatTerminalFontFamily quotes multi-word fonts and applies fallback', () => {
   assert.equal(
-    formatTerminalFontFamily('JetBrainsMono Nerd Font Mono', ', , ui-monospace, monospace'),
+    formatTerminalFontFamily('JetBrainsMono Nerd Font Mono', '??, ??, ui-monospace, monospace'),
     '"JetBrainsMono Nerd Font Mono", ui-monospace, monospace',
   );
   assert.equal(
-    formatTerminalFontFamily('', ', , ui-monospace, monospace'),
+    formatTerminalFontFamily('', '??, ??, ui-monospace, monospace'),
     'ui-monospace, monospace',
   );
 });
