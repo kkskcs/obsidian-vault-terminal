@@ -29,17 +29,22 @@
 - **stdin/stdout**: xterm.js ↔ TypeScript PTY wrapper ↔ Python helper ↔ OS PTY
 - **상단 고정 바**: 액션 버튼 툴바 (터미널 위쪽)
 
-#### 2.1.2 쉘 자동 감지 (Shell Auto-detection)
-- macOS/Linux: `process.env.SHELL` → zsh, bash, fish 등 사용자 기본 쉘 자동 사용
-- Windows: `process.env.COMSPEC` → cmd.exe 또는 PowerShell
-- dotfile(`.zshrc`, `.bashrc` 등) 로드 → PATH, alias, 환경변수가 일반 터미널과 동일
-- 감지 실패 시 fallback: macOS/Linux → `/bin/bash`, Windows → `cmd.exe`
+#### 2.1.2 쉘 선택 및 자동 감지 (Shell Selection)
+- **플랫폼별 쉘 오버라이드**: `shells` 설정으로 OS(`darwin`, `linux`, `win32`)별 실행 쉘 지정 가능
+- **기본 쉘**:
+  - macOS/Linux: `process.env.SHELL` → `/bin/bash` fallback
+  - Windows: `powershell` (PowerShell, PowerShell 7, Command Prompt 등 선택 가능)
+- **실행 플래그**:
+  - `zsh`, `bash`: `-il` (interactive login shell → `.zshrc`, `.bashrc` 등 로드)
+  - `fish`: `--login`
+  - `powershell`, `pwsh`: `-NoLogo`
+- **로케일 설정**: `locale` (`system` / `app` / 명시적 로케일). `system`일 때 macOS(`darwin`)에서만 `LC_CTYPE=UTF-8` 주입, Linux/Windows에서는 강제 주입하지 않음
 
-#### 2.1.3 테마/스타일
-- **기본 테마**: xterm.js 내장 테마 (dark, light 등)
-- **커스터마이즈**: 설정 파일에서 xterm.js ITerminalOptions 수정 가능
-    - 폰트 크기, 색상, 커서 스타일 등
-    - 예: `"terminalOptions": { "fontSize": 14, "lineHeight": 1.2 }`
+#### 2.1.3 테마/스타일 및 열기 동작
+- **기본 프로필**: `basic` (Obsidian 배경색 동기화 `matchObsidianBackground` 옵션 지원)
+- **커스터마이즈**: 설정 UI 또는 `data.json`에서 `terminalOptions` 수정 가능
+    - `fontFamily`, `fontSize`, `lineHeight`, `cursorStyle`, `scrollback`
+- **열기 동작 (`openBehavior`)**: `location` (`tab` | `split-right` | `split-left` | `split-down` | `split-up`) 및 `pinned` 여부 설정 가능
 
 #### 2.1.4 히스토리
 - **자동 저장/복원**: 터미널 자체(bash/zsh)가 처리
@@ -468,54 +473,45 @@ grep -r "keyword" .
 
 Obsidian 설정 탭에서 플러그인 전체 설정을 GUI로 관리. `data.json`에 저장되며 직접 편집은 필수가 아님.
 
-#### Terminal 탭
-- **터미널 옵션**: 폰트 크기, 줄 높이, 커서 스타일, 스크롤백 줄 수
-- **프로필 관리**: 프로필 목록 / 추가 / 삭제 / 테마 색상 편집
-- **기본 프로필**: 드롭다운으로 선택
-- **환경변수**: 키-값 쌍 목록 / 추가 / 삭제
-- **히스토리**: 저장 모드 선택 (none / note / daily), 폴더 경로, 최대 보관 수
+#### General 탭
+- **터미널 옵션**: 로케일, 폰트, 폰트 크기, 줄 높이, 커서 스타일, 스크롤백 줄 수, 열기 위치(`openBehavior`), 탭 고정(`pinned`)
+- **히스토리**: 저장 모드 선택 (`none` / `note` / `daily`), 폴더 경로, 최대 보관 수
+- **Add to Note**: 기본 캡처 줄 수, 매번 줄 수 확인 다이얼로그 여부
+- **환경변수**: 내장 변수(`VAULT_ROOT`, `OBSIDIAN_PLUGIN_DIR`) 확인 및 사용자 정의 키-값-설명 관리
+
+#### Profile 탭
+- **기본 프로필**: 드롭다운으로 선택 (기본값: `basic`)
+- **프로필 관리**: 프리셋 기반 추가 / 순서 변경 / 이름 변경 / 삭제 / 초기화 / `matchObsidianBackground` 토글 / Base 및 ANSI 16색 편집
 
 #### Toolbar 탭
 - **툴바 구성**
-  - 사용자 정의 도구 버튼의 배치 편집
-  - action / divider / spacer 형태를 지원
-  - 런타임 렌더링은 등록된 action 버튼 목록을 기반으로 표시
-  - 툴바 자체에는 그룹 기능을 두지 않고 단순 버튼 나열을 유지
-- **액션 스타일**
-  - `variant`로 버튼별 색상/외곽선 스타일 지정
-  - 기본 쉘: `default`
-  - Claude: `claude`
-  - Codex: `codex`
-  - Gemini: `gemini`
+  - 사용자 정의 도구 버튼의 배치 편집 (action / divider / spacer)
 - **액션 관리**
-  - 실행 가능한 버튼 단위
-  - 편집 시: label, icon, variant, template, params, echo
+  - 내장 도구 목록 및 사용자 정의 도구 목록/편집
 
 #### Snippets 탭
 - **스니펫 모델**
   - 재사용 가능한 텍스트 템플릿
-  - 기본 스니펫은 플러그인 내장, 수정 불가
-  - 커스텀 스니펫은 `data.json`에 저장하고 UI에서 편집
-- **UI**
-  - group별 expandable section
-  - 빈 그룹은 "No snippets in this group." 안내만 표시
-- **Action 연계**
-  - action param의 `type: "snippet"`으로 스니펫을 참조
-  - snippet 자체는 실행 단위가 아니며, action이 실행 단위
+  - 그룹별 expandable section으로 분류/관리
 
 #### Runtime 탭
 - **역할**
   - Python PTY backend 상태 진단
-  - Python executable path 수동 입력
+  - 기기별(`runtime[machineId]`) Python executable path 수동 입력
+  - OS별(`shells[platform]`) 쉘 선택 및 프리셋 제공
   - OS별 설치 가이드 링크 제공
 - **Python 탐색 우선순위**
-  1. Runtime 탭의 Python path
+  1. Runtime 탭의 기기별 Python path (`runtime[machineId].pythonPath`)
   2. `VAULT_TERMINAL_PYTHON`
-  3. Windows: `py`
-  4. macOS/Linux: `python3`
+  3. Windows: `python3`, `python`, `py` (`import winpty` 검증)
+  4. macOS: `python3`, `/opt/homebrew/bin/python3`, `/usr/local/bin/python3`
+  5. Linux: `python3`
 - **실패 UX**
-  - 터미널 실행 실패 시 RuntimeRequiredDialog 표시
+  - 터미널 실행 실패 시 `RuntimeRequiredDialog` 표시
   - Runtime 설정 탭으로 이동하거나 README runtime setup guide를 열 수 있음
+
+#### About 탭
+- 플러그인 버전, 작성자, GitHub 저장소 링크, 라이선스 정보 표시
 
 ---
 
@@ -533,8 +529,18 @@ Obsidian 설정 탭에서 플러그인 전체 설정을 GUI로 관리. `data.jso
   "version": "1.0.0",
   "vaultRoot": true,
   "scriptFolder": ".vault-terminal/scripts",
+  "locale": "system",
   "runtime": {
-    "pythonPath": "/usr/bin/python3"
+    "<machine-id>": {
+      "pythonPath": "/usr/bin/python3"
+    }
+  },
+  "shells": {
+    "darwin": "/bin/zsh"
+  },
+  "openBehavior": {
+    "location": "split-down",
+    "pinned": true
   },
   "terminalOptions": {
     "fontSize": 14,
@@ -543,7 +549,7 @@ Obsidian 설정 탭에서 플러그인 전체 설정을 GUI로 관리. `data.jso
     "scrollback": 1000
   },
   "profiles": {
-    "default": {
+    "basic": {
       "theme": {
         "background": "#1e1e1e",
         "foreground": "#d4d4d4"
@@ -556,7 +562,7 @@ Obsidian 설정 탭에서 플러그인 전체 설정을 GUI로 관리. `data.jso
       }
     }
   },
-  "defaultProfile": "default",
+  "defaultProfile": "basic",
   "env": {
     "MY_VAR": "value"
   },
@@ -621,10 +627,13 @@ Obsidian 설정 탭에서 플러그인 전체 설정을 GUI로 관리. `data.jso
 |------|------|--------|------|
 | `vaultRoot` | bool | true | Vault를 경로 루트로 설정 |
 | `scriptFolder` | string | `.vault-terminal/scripts` | 사용자 스크립트 폴더 |
-| `runtime` | object | `{}` | Python PTY runtime 설정 |
+| `locale` | string | `"system"` | 터미널 로케일 설정 (`system` / `app` / 로케일 코드) |
+| `runtime` | object | `{}` | 기기별(`machineId`) Python PTY runtime 설정 |
+| `shells` | object | `{}` | OS별(`darwin` / `linux` / `win32`) 쉘 오버라이드 |
+| `openBehavior` | object | `{"location":"split-down","pinned":true}` | 새 터미널 탭 열기 위치 및 핀 고정 여부 |
 | `terminalOptions` | object | {...} | xterm.js 옵션 |
 | `profiles` | object | {...} | 프로필별 테마 정의 |
-| `defaultProfile` | string | `default` | 기본 프로필명 |
+| `defaultProfile` | string | `basic` | 기본 프로필명 |
 | `env` | object | {} | 사용자 정의 환경변수 |
 | `addToNote` | object | `{lines:200, askLines:true}` | Add to Note 동작 설정 |
 | `history` | object | `{mode:"none"}` | 터미널 입력 히스토리 저장 설정 |
@@ -837,8 +846,9 @@ obsidian-vault-terminal/
 │   ├── main.ts                 # 플러그인 진입점
 │   ├── ui/
 │   │   ├── toolbar.ts          # 액션 버튼 툴바
-│   │   ├── settingsTab.ts      # 설정 UI
-│   │   ├── modals.ts           # 설정 편집 모달
+│   │   ├── settingsTab.ts      # 설정 탭 코디네이터
+│   │   ├── settings/           # 설정 탭별 모듈 (general, profile, toolbar, snippets, runtime, about, shared)
+│   │   ├── modals.ts           # 설정 편집/확인/입력 모달
 │   │   ├── dialog.ts           # 파라미터/런타임 다이얼로그
 │   │   ├── iconRegistry.ts     # 설정/툴바 아이콘 정의
 │   │   └── links.ts            # 외부 링크 상수
@@ -846,15 +856,20 @@ obsidian-vault-terminal/
 │   │   ├── terminal.ts         # xterm.js 래퍼 + PTY 연결
 │   │   ├── pty.ts              # Python helper PTY 프로세스 관리
 │   │   ├── pythonRuntime.ts    # Python/pywinpty runtime 상태 확인
-│   │   ├── links.ts            # 링크 감지/렌더링
+│   │   ├── pythonCandidates.ts # OS별 Python/쉘/로케일 해석
+│   │   ├── shellEscape.ts      # OS/쉘별 경로 이스케이프 및 Obsidian URI 파싱
+│   │   └── links.ts            # 링크 감지/렌더링
 │   ├── actions/
 │   │   ├── actionRegistry.ts   # 액션 등록/관리
 │   │   ├── templateEngine.ts   # 템플릿 치환
 │   │   └── scriptRunner.ts     # 사용자 스크립트 실행 보조
 │   ├── config/
-│   │   └── configManager.ts    # 설정 로드/저장
+│   │   ├── configManager.ts    # 설정 로드/저장
+│   │   └── themeConstants.ts   # 기본 프로필 및 ANSI 팔레트 상수
 │   └── utils/
-│       └── fonts.ts            # 시스템 폰트 조회
+│       ├── fonts.ts            # 크로스 플랫폼 모노스페이스 폰트 목록
+│       └── obsidianInternals.ts # Obsidian/Electron 내부 API 어댑터
+├── tests/                      # TypeScript 및 Python 단위/통합 테스트
 ├── python/
 │   ├── pty_helper.py           # JS와 OS PTY 사이 JSON-line 브릿지
 │   └── backends/

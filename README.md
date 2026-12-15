@@ -26,23 +26,7 @@ Open `Settings > Vault Terminal > Runtime` to check the detected Python backend 
 
 ### Action Buttons
 
-Configure custom toolbar buttons in the plugin settings. The underlying shape is:
-
-```json
-{
-  "actions": [
-    {
-      "id": "find-files",
-      "label": "Find Files",
-      "icon": "search",
-      "mode": "template",
-      "command": "find . -name {pattern}",
-      "params": [{ "name": "pattern", "placeholder": "e.g. *.md" }]
-    }
-  ],
-  "toolbar": ["find-files"]
-}
-```
+Configure custom toolbar buttons in `Settings > Vault Terminal > Toolbar`. For full schema details, see `SPEC.md`.
 
 ### Wikilinks
 
@@ -65,9 +49,11 @@ If the terminal cannot start, Vault Terminal shows a runtime dialog with a short
 
 Python is resolved in this order:
 
-1. `Settings > Vault Terminal > Runtime > Python path`
+1. `Settings > Vault Terminal > Runtime > Python path` (stored per device)
 2. `VAULT_TERMINAL_PYTHON` environment variable
-3. `python3` on all platforms
+3. Windows: `python3`, `python`, `py` (verified with `pywinpty`)
+4. macOS: `python3`, `/opt/homebrew/bin/python3`, `/usr/local/bin/python3`
+5. Linux: `python3`
 
 ### macOS
 
