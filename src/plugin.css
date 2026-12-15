@@ -436,15 +436,27 @@
 }
 
 /* vault-terminal codeblock renderer */
-.vault-terminal-codeblock {
+.markdown-rendered pre.vault-terminal-codeblock,
+pre.vault-terminal-codeblock {
   background-color: var(--vt-bg, #1e1e1e);
   color: var(--vt-fg, #d4d4d4);
   padding: 12px 14px;
   border-radius: 6px;
+  border: 1px solid var(--background-modifier-border);
   overflow-x: auto;
   font-family: var(--vt-font-family, var(--font-monospace));
   font-size: var(--vt-font-size, var(--font-ui-small));
   line-height: var(--vt-line-height, 1.4);
+}
+
+.markdown-rendered pre.vault-terminal-codeblock code,
+pre.vault-terminal-codeblock code {
+  color: inherit;
+  background: transparent;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  padding: 0;
 }
 
 .vault-terminal-codeblock .ansi-black-fg { color: var(--vt-ansi-black); }
