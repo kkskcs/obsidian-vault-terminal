@@ -401,7 +401,13 @@ function renderHistorySection(container: HTMLElement, configManager: ConfigManag
       dd
         .addOptions({ none: 'None (volatile)', note: 'Single note', daily: 'Daily notes' })
         .setValue(history.mode)
-        .onChange(() => {}),
+        .onChange(async (v) => {
+          const current = configManager.get().history ?? { mode: 'none' };
+          configManager.update({
+            history: { ...current, mode: v as 'none' | 'note' | 'daily' },
+          });
+          await configManager.save();
+        }),
     );
 
   new Setting(container)
@@ -411,7 +417,16 @@ function renderHistorySection(container: HTMLElement, configManager: ConfigManag
       t
         .setPlaceholder('.vault-terminal/history')
         .setValue(history.folder ?? history.note ?? '')
-        .onChange(() => {}),
+        .onChange(async (v) => {
+          const current = configManager.get().history ?? { mode: 'none' };
+          const trimmed = v.trim() || undefined;
+          if (current.mode === 'note') {
+            configManager.update({ history: { ...current, note: trimmed } });
+          } else {
+            configManager.update({ history: { ...current, folder: trimmed } });
+          }
+          await configManager.save();
+        }),
     );
 
   new Setting(container)
@@ -421,7 +436,17 @@ function renderHistorySection(container: HTMLElement, configManager: ConfigManag
       t
         .setPlaceholder('1000')
         .setValue(history.maxEntries?.toString() ?? '')
-        .onChange(() => {}),
+        .onChange(async (v) => {
+          const current = configManager.get().history ?? { mode: 'none' };
+          const parsed = parseInt(v, 10);
+          configManager.update({
+            history: {
+              ...current,
+              maxEntries: Number.isInteger(parsed) && parsed > 0 ? parsed : undefined,
+            },
+          });
+          await configManager.save();
+        }),
     );
 }
 
