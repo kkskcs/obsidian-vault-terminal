@@ -15,6 +15,7 @@ import {
   getFilePathFromDrop,
   openExternalUrl,
 } from '../utils/obsidianInternals';
+import { ensureFontLoaded, resolveObsidianMonospaceFont } from '../utils/fonts';
 import { registerLinkProvider } from './links';
 import { PtyManager } from './pty';
 import { parseObsidianUriFilePath, shellEscape } from './shellEscape';
@@ -96,6 +97,7 @@ export class TerminalView extends ItemView {
     this.fitAddon = new FitAddon();
     const unicode11 = new Unicode11Addon();
     const opts = this.configManager.get().terminalOptions ?? {};
+    await ensureFontLoaded(this.pluginDir, opts.fontFamily);
     const initConfig = this.configManager.get();
     const profileName = initConfig.defaultProfile ?? DEFAULT_PROFILE_NAME;
     const profile = initConfig.profiles?.[profileName];
@@ -105,7 +107,7 @@ export class TerminalView extends ItemView {
       : (profile?.theme?.background ?? '#1e1e1e');
     this.terminal = new Terminal({
       allowProposedApi: true,
-      fontFamily: opts.fontFamily || undefined,
+      fontFamily: this.resolvedFontFamily(),
       fontSize: this.resolvedFontSize(),
       lineHeight: opts.lineHeight || 1.0,
       cursorStyle: opts.cursorStyle || 'block',
@@ -145,24 +147,27 @@ export class TerminalView extends ItemView {
     registerLinkProvider(this.terminal, this.app, this.configManager);
 
     const unsubscribe = this.configManager.onChanged(() => {
-      this.syncToolbarButtons();
-      if (!this.terminal) return;
-      const o = this.configManager.get().terminalOptions ?? {};
-      const p = this.configManager.get().profiles?.[this.configManager.get().defaultProfile ?? DEFAULT_PROFILE_NAME];
-      this.terminal.options.fontFamily = o.fontFamily || undefined;
-      this.terminal.options.fontSize = this.resolvedFontSize();
-      this.terminal.options.lineHeight = o.lineHeight || 1.0;
-      this.terminal.options.cursorStyle = o.cursorStyle || 'block';
-      this.terminal.options.scrollback = o.scrollback || 1000;
-      if (p) {
-        const bg = p.matchObsidianBackground
-          ? (getComputedStyle(document.body).getPropertyValue('--background-primary').trim() || '#1e1e1e')
-          : (p.theme.background ?? '#1e1e1e');
-        this.terminal.options.theme = { ...p.theme, background: bg };
-        xtermEl.style.background = bg;
-      }
-      this.terminal.clearTextureAtlas?.();
-      this.scheduleFitAndResizePty();
+      void (async () => {
+        this.syncToolbarButtons();
+        if (!this.terminal) return;
+        const o = this.configManager.get().terminalOptions ?? {};
+        await ensureFontLoaded(this.pluginDir, o.fontFamily);
+        const p = this.configManager.get().profiles?.[this.configManager.get().defaultProfile ?? DEFAULT_PROFILE_NAME];
+        this.terminal.options.fontFamily = this.resolvedFontFamily();
+        this.terminal.options.fontSize = this.resolvedFontSize();
+        this.terminal.options.lineHeight = o.lineHeight || 1.0;
+        this.terminal.options.cursorStyle = o.cursorStyle || 'block';
+        this.terminal.options.scrollback = o.scrollback || 1000;
+        if (p) {
+          const bg = p.matchObsidianBackground
+            ? (getComputedStyle(document.body).getPropertyValue('--background-primary').trim() || '#1e1e1e')
+            : (p.theme.background ?? '#1e1e1e');
+          this.terminal.options.theme = { ...p.theme, background: bg };
+          xtermEl.style.background = bg;
+        }
+        this.terminal.clearTextureAtlas?.();
+        this.scheduleFitAndResizePty();
+      })();
     });
     this.register(unsubscribe);
 
@@ -316,6 +321,11 @@ export class TerminalView extends ItemView {
     this.fitAddon.fit();
     this.ptyManager.resize(this.terminal.cols, this.terminal.rows);
     this.terminal.refresh(0, this.terminal.rows - 1);
+  }
+
+  private resolvedFontFamily(): string | undefined {
+    const cfg = this.configManager.get();
+    return cfg.terminalOptions?.fontFamily || resolveObsidianMonospaceFont();
   }
 
   private resolvedFontSize(): number {
