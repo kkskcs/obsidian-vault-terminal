@@ -61,11 +61,6 @@ export function getVaultNewLinkFormat(app: App): 'shortest' | 'relative' | 'abso
   return 'shortest';
 }
 
-export function removePluginCommand(app: App, fullCommandId: string): void {
-  const commands = (app as unknown as { commands?: { removeCommand?: (id: string) => void } }).commands;
-  commands?.removeCommand?.(fullCommandId);
-}
-
 export function getTerminalCellSize(terminal: Terminal): { w: number; h: number } {
   const dims = (
     terminal as unknown as {

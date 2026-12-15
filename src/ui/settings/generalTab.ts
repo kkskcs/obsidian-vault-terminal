@@ -14,6 +14,7 @@ import {
   isFontDownloaded,
   removeDownloadedFont,
 } from '../../utils/fonts';
+import { getVaultNewLinkFormat } from '../../utils/obsidianInternals';
 import { EnvVarModal } from '../modals';
 import { createExpandableSection } from './shared';
 
@@ -30,8 +31,7 @@ export function renderGeneralTab(
   redisplay: () => void,
 ): void {
   renderTerminalOptions(container, pluginDir, configManager, redisplay);
-  renderHistorySection(container, configManager);
-  renderAddToNoteSection(container, configManager);
+  renderAddToNoteSection(container, app, configManager);
   renderEnvSection(container, app, configManager, state, redisplay);
 }
 
@@ -389,74 +389,27 @@ function renderEnvSection(
   );
 }
 
-function renderHistorySection(container: HTMLElement, configManager: ConfigManager): void {
-  container.createEl('h3', { text: 'Input History' });
-
-  const history = configManager.get().history ?? { mode: 'none' };
-
-  new Setting(container)
-    .setName('Storage mode')
-    .setDesc('Where to persist terminal input history.')
-    .addDropdown((dd) =>
-      dd
-        .addOptions({ none: 'None (volatile)', note: 'Single note', daily: 'Daily notes' })
-        .setValue(history.mode)
-        .onChange(async (v) => {
-          const current = configManager.get().history ?? { mode: 'none' };
-          configManager.update({
-            history: { ...current, mode: v as 'none' | 'note' | 'daily' },
-          });
-          await configManager.save();
-        }),
-    );
-
-  new Setting(container)
-    .setName('Folder / Note path')
-    .setDesc('Path relative to vault root. Used when mode is "note" or "daily".')
-    .addText((t) =>
-      t
-        .setPlaceholder('.vault-terminal/history')
-        .setValue(history.folder ?? history.note ?? '')
-        .onChange(async (v) => {
-          const current = configManager.get().history ?? { mode: 'none' };
-          const trimmed = v.trim() || undefined;
-          if (current.mode === 'note') {
-            configManager.update({ history: { ...current, note: trimmed } });
-          } else {
-            configManager.update({ history: { ...current, folder: trimmed } });
-          }
-          await configManager.save();
-        }),
-    );
-
-  new Setting(container)
-    .setName('Max entries')
-    .setDesc('Maximum entries to keep in single note mode.')
-    .addText((t) =>
-      t
-        .setPlaceholder('1000')
-        .setValue(history.maxEntries?.toString() ?? '')
-        .onChange(async (v) => {
-          const current = configManager.get().history ?? { mode: 'none' };
-          const parsed = parseInt(v, 10);
-          configManager.update({
-            history: {
-              ...current,
-              maxEntries: Number.isInteger(parsed) && parsed > 0 ? parsed : undefined,
-            },
-          });
-          await configManager.save();
-        }),
-    );
+function buildWikilinkGuide(format: 'shortest' | 'relative' | 'absolute'): string {
+  if (format === 'relative') {
+    return 'When referencing vault notes, output Obsidian wikilinks using relative paths: [[path/to/Note Name]].';
+  }
+  if (format === 'absolute') {
+    return 'When referencing vault notes, output Obsidian wikilinks using vault-root paths: [[folder/Note Name]].';
+  }
+  return 'When referencing vault notes, output Obsidian wikilinks using the shortest note name: [[Note Name]].';
 }
 
-function renderAddToNoteSection(container: HTMLElement, configManager: ConfigManager): void {
-  container.createEl('h3', { text: 'Add to Note' });
+function renderAddToNoteSection(
+  container: HTMLElement,
+  app: App,
+  configManager: ConfigManager,
+): void {
+  container.createEl('h3', { text: 'Note Integration' });
 
   const initial = configManager.get().addToNote ?? { lines: 200, askLines: true };
 
   new Setting(container)
-    .setName('Default lines')
+    .setName('Default capture lines')
     .setDesc('Number of terminal output lines to capture.')
     .addText((t) =>
       t
@@ -478,6 +431,17 @@ function renderAddToNoteSection(container: HTMLElement, configManager: ConfigMan
         const current = configManager.get().addToNote ?? { lines: 200, askLines: true };
         configManager.update({ addToNote: { ...current, askLines: v } });
         await configManager.save();
+      }),
+    );
+
+  const linkFormat = getVaultNewLinkFormat(app);
+  new Setting(container)
+    .setName('AI Wikilink Guide')
+    .setDesc(`Copy a wikilink instruction (${linkFormat} format) for AGENTS.md or CLAUDE.md.`)
+    .addButton((b) =>
+      b.setButtonText('Copy for AGENTS.md').onClick(() => {
+        void navigator.clipboard.writeText(buildWikilinkGuide(linkFormat));
+        new Notice('Copied wikilink guide to clipboard.');
       }),
     );
 }

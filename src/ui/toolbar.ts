@@ -1,109 +1,89 @@
-import { App, setIcon, setTooltip } from 'obsidian';
-import { ActionVariant } from '../config/configManager';
+import { setIcon, setTooltip } from 'obsidian';
+import { VT_ICON } from './iconRegistry';
 
-export type ToolbarRenderItem =
-  | {
-      type: 'action';
-      id: string;
-      label: string;
-      icon: string;
-      variant?: ActionVariant;
-      onClick: () => void;
-    }
-  | { type: 'divider' }
-  | { type: 'spacer'; units: number };
-
-export interface SystemButtonCallbacks {
-  onEnvClick: () => void;
-  onHistoryClick: () => void;
-  onProfileClick: () => void;
-  onFullscreenClick: () => void;
-  onNewWindowClick: () => void;
-  onNoteToTerminal: () => void;
-  onTerminalToNote: () => void;
+export interface ToolbarCallbacks {
+  onNoteToTerminalClick: (event: MouseEvent) => void;
+  onTerminalToNoteClick: () => void;
   onSearchClick: () => void;
+  onMoreClick: (event: MouseEvent) => void;
 }
 
-type SystemButtonDef = {
-  icon: string;
-  tooltip: string;
-  key: keyof SystemButtonCallbacks;
-};
-
-const SYSTEM_BUTTONS: SystemButtonDef[] = [
-  { icon: 'key', tooltip: 'Env', key: 'onEnvClick' },
-  { icon: 'clock', tooltip: 'History', key: 'onHistoryClick' },
-  { icon: 'palette', tooltip: 'Profile', key: 'onProfileClick' },
-  { icon: 'maximize-2', tooltip: 'Fullscreen', key: 'onFullscreenClick' },
-  { icon: 'external-link', tooltip: 'New Window', key: 'onNewWindowClick' },
-];
-
-const BIDIR_BUTTONS: SystemButtonDef[] = [
-  { icon: 'file-input', tooltip: 'Note → Terminal', key: 'onNoteToTerminal' },
-  { icon: 'file-output', tooltip: 'Terminal → Note', key: 'onTerminalToNote' },
-  { icon: 'search', tooltip: 'Search (Ctrl/Cmd+F)', key: 'onSearchClick' },
-];
-
 export class Toolbar {
-  private items: ToolbarRenderItem[] = [];
-
   constructor(
     private readonly el: HTMLElement,
-    private readonly app: App,
-    private readonly callbacks: SystemButtonCallbacks,
-  ) {}
-
-  setItems(items: ToolbarRenderItem[]): void {
-    this.items = items;
+    private readonly callbacks: ToolbarCallbacks,
+  ) {
     this.render();
   }
 
   render(): void {
     this.el.empty();
 
-    const systemGroup = this.el.createDiv({ cls: 'vault-terminal-toolbar-system' });
-    for (const btn of SYSTEM_BUTTONS) {
-      this.createIconButton(systemGroup, btn.icon, btn.tooltip, this.callbacks[btn.key]);
-    }
+    const primary = this.el.createDiv({ cls: 'vault-terminal-toolbar-primary' });
 
-    this.el.createDiv({ cls: 'vault-terminal-toolbar-divider' });
+    this.createPillButton(
+      primary,
+      VT_ICON.noteToTerminal,
+      'Send',
+      'Send from note to terminal',
+      (e) => this.callbacks.onNoteToTerminalClick(e),
+      true,
+    );
 
-    const bidirGroup = this.el.createDiv({ cls: 'vault-terminal-toolbar-bidir' });
-    for (const btn of BIDIR_BUTTONS) {
-      this.createIconButton(bidirGroup, btn.icon, btn.tooltip, this.callbacks[btn.key]);
-    }
+    this.createPillButton(
+      primary,
+      VT_ICON.terminalToNote,
+      'Capture',
+      'Capture terminal output to note',
+      () => this.callbacks.onTerminalToNoteClick(),
+      false,
+    );
 
-    if (this.items.length > 0) {
-      this.el.createDiv({ cls: 'vault-terminal-toolbar-separator' });
-      const userGroup = this.el.createDiv({ cls: 'vault-terminal-toolbar-user' });
-      for (const item of this.items) {
-        if (item.type === 'divider') {
-          userGroup.createDiv({ cls: 'vault-terminal-toolbar-divider' });
-        } else if (item.type === 'spacer') {
-          const spacer = userGroup.createDiv({ cls: 'vault-terminal-toolbar-spacer' });
-          spacer.style.width = `${Math.max(1, item.units) * 12}px`;
-        } else {
-          const btn = this.createIconButton(userGroup, item.icon, item.label, item.onClick);
-          if (item.variant && item.variant !== 'default') {
-            btn.addClass(`vault-terminal-btn-variant-${item.variant}`);
-          }
-        }
-      }
+    const utils = this.el.createDiv({ cls: 'vault-terminal-toolbar-utils' });
+    this.createIconButton(utils, 'search', 'Search (Ctrl/Cmd+F)', () =>
+      this.callbacks.onSearchClick(),
+    );
+    this.createIconButton(utils, 'ellipsis', 'Terminal options', (e) =>
+      this.callbacks.onMoreClick(e),
+    );
+  }
+
+  private createPillButton(
+    container: HTMLElement,
+    icon: string,
+    label: string,
+    tooltip: string,
+    onClick: (event: MouseEvent) => void,
+    withChevron: boolean,
+  ): HTMLElement {
+    const btn = container.createEl('button', { cls: 'vault-terminal-toolbar-pill' });
+    const iconEl = btn.createSpan({ cls: 'vault-terminal-toolbar-pill-icon' });
+    setIcon(iconEl, icon);
+    btn.createSpan({ text: label, cls: 'vault-terminal-toolbar-pill-label' });
+    if (withChevron) {
+      const chevronEl = btn.createSpan({ cls: 'vault-terminal-toolbar-pill-chevron' });
+      setIcon(chevronEl, 'chevron-down');
     }
+    setTooltip(btn, tooltip);
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      onClick(e);
+    });
+    return btn;
   }
 
   private createIconButton(
     container: HTMLElement,
     icon: string,
     tooltip: string,
-    onClick: () => void,
+    onClick: (event: MouseEvent) => void,
   ): HTMLElement {
     const btn = container.createEl('button', { cls: 'vault-terminal-icon-btn' });
     setIcon(btn, icon);
     setTooltip(btn, tooltip);
     btn.addEventListener('click', (e) => {
       e.preventDefault();
-      onClick();
+      onClick(e);
     });
     return btn;
   }

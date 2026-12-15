@@ -1,11 +1,11 @@
 import { FitAddon } from '@xterm/addon-fit';
 import { SearchAddon } from '@xterm/addon-search';
+import { SerializeAddon } from '@xterm/addon-serialize';
 import { Unicode11Addon } from '@xterm/addon-unicode11';
 import { WebLinksAddon } from '@xterm/addon-web-links';
 import { WebglAddon } from '@xterm/addon-webgl';
 import { Terminal } from '@xterm/xterm';
-import { ItemView, MarkdownView, Notice, Scope, setIcon, TFile, WorkspaceLeaf, getLanguage } from 'obsidian';
-import { ActionRegistry } from '../actions/actionRegistry';
+import { ItemView, MarkdownView, Menu, Notice, Scope, setIcon, TFile, WorkspaceLeaf, getLanguage } from 'obsidian';
 import { ConfigManager, flattenEnvVars, PREDEFINED_PROFILES } from '../config/configManager';
 import { DEFAULT_PROFILE_NAME } from '../config/themeConstants';
 import { checkRuntimeStatus } from '../terminal/pythonRuntime';
@@ -13,10 +13,9 @@ import { RuntimeRequiredDialog } from '../ui/dialog';
 import {
   AddToNoteLinesModal,
   EnvPopupModal,
-  HistoryPopupModal,
   ProfilePopupModal,
 } from '../ui/terminalModals';
-import { SystemButtonCallbacks, Toolbar, ToolbarRenderItem } from '../ui/toolbar';
+import { Toolbar, ToolbarCallbacks } from '../ui/toolbar';
 import {
   getEnabledInternalPlugin,
   getFilePathFromDrop,
@@ -27,17 +26,22 @@ import {
   formatTerminalFontFamily,
   resolveObsidianMonospaceFont,
 } from '../utils/fonts';
-import { formatHistoryTimestamp, HistoryLineTracker, HistoryManager } from './history';
 import { registerLinkProvider } from './links';
 import { PtyManager } from './pty';
 import { parseObsidianUriFilePath, shellEscape } from './shellEscape';
 
 export const TERMINAL_VIEW_TYPE = 'vault-terminal';
 
+function formatTimestamp(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+}
+
 export class TerminalView extends ItemView {
   private terminal: Terminal | null = null;
   private fitAddon: FitAddon | null = null;
   private searchAddon: SearchAddon | null = null;
+  private serializeAddon: SerializeAddon | null = null;
   private webglAddon: WebglAddon | null = null;
   private xtermEl: HTMLElement | null = null;
   private searchBarEl: HTMLElement | null = null;
@@ -49,9 +53,6 @@ export class TerminalView extends ItemView {
   private resizeObserver: ResizeObserver | null = null;
   private resizeTimer: ReturnType<typeof setTimeout> | null = null;
   private configManager: ConfigManager;
-  private actionRegistry: ActionRegistry;
-  private historyManager: HistoryManager;
-  private historyTracker = new HistoryLineTracker();
   private activeProfileName = DEFAULT_PROFILE_NAME;
   private lastMarkdownFile: TFile | null = null;
   private isFullscreen = false;
@@ -60,15 +61,12 @@ export class TerminalView extends ItemView {
     leaf: WorkspaceLeaf,
     private readonly pluginDir: string,
     configManager: ConfigManager,
-    actionRegistry: ActionRegistry,
     private readonly openRuntimeSettings: () => void,
   ) {
     super(leaf);
     this.ptyManager = new PtyManager();
     this.terminalScope = new Scope();
     this.configManager = configManager;
-    this.actionRegistry = actionRegistry;
-    this.historyManager = new HistoryManager(this.app, configManager);
   }
 
   getViewType(): string {
@@ -102,26 +100,15 @@ export class TerminalView extends ItemView {
     container.addClass('vault-terminal-container');
 
     const toolbarEl = container.createDiv({ cls: 'vault-terminal-toolbar' });
-    const callbacks: SystemButtonCallbacks = {
-      onEnvClick: () => this.showEnvPopup(),
-      onHistoryClick: () => {
-        void this.showHistoryPopup();
-      },
-      onProfileClick: () => this.showProfilePopup(),
-      onFullscreenClick: () => this.toggleFullscreen(),
-      onNewWindowClick: () => {
-        void this.openNewWindow();
-      },
-      onNoteToTerminal: () => {
-        void this.sendNoteToTerminal();
-      },
-      onTerminalToNote: () => {
-        void this.addTerminalOutputToNote();
+    const callbacks: ToolbarCallbacks = {
+      onNoteToTerminalClick: (e) => this.openNoteToTerminalMenu(e),
+      onTerminalToNoteClick: () => {
+        void this.captureOutputToNote();
       },
       onSearchClick: () => this.toggleSearchBar(),
+      onMoreClick: (e) => this.openMoreMenu(e),
     };
-    this.toolbar = new Toolbar(toolbarEl, this.app, callbacks);
-    this.syncToolbarButtons();
+    this.toolbar = new Toolbar(toolbarEl, callbacks);
 
     this.createSearchBar(container);
 
@@ -130,6 +117,7 @@ export class TerminalView extends ItemView {
 
     this.fitAddon = new FitAddon();
     this.searchAddon = new SearchAddon();
+    this.serializeAddon = new SerializeAddon();
     const unicode11 = new Unicode11Addon();
     const opts = this.configManager.get().terminalOptions ?? {};
     await ensureFontLoaded(this.pluginDir, opts.fontFamily);
@@ -151,6 +139,7 @@ export class TerminalView extends ItemView {
     });
     this.terminal.loadAddon(this.fitAddon);
     this.terminal.loadAddon(this.searchAddon);
+    this.terminal.loadAddon(this.serializeAddon);
     this.terminal.loadAddon(unicode11);
     this.terminal.loadAddon(
       new WebLinksAddon((_e, uri) => {
@@ -184,11 +173,13 @@ export class TerminalView extends ItemView {
 
     const unsubscribe = this.configManager.onChanged(() => {
       void (async () => {
-        this.syncToolbarButtons();
         if (!this.terminal) return;
-        const o = this.configManager.get().terminalOptions ?? {};
+        const cfg = this.configManager.get();
+        const o = cfg.terminalOptions ?? {};
         await ensureFontLoaded(this.pluginDir, o.fontFamily);
-        const p = this.configManager.get().profiles?.[this.configManager.get().defaultProfile ?? DEFAULT_PROFILE_NAME];
+        const p =
+          cfg.profiles?.[this.activeProfileName] ??
+          cfg.profiles?.[cfg.defaultProfile ?? DEFAULT_PROFILE_NAME];
         this.terminal.options.fontFamily = this.resolvedFontFamily();
         this.terminal.options.fontSize = this.resolvedFontSize();
         this.terminal.options.lineHeight = this.resolvedLineHeight();
@@ -271,9 +262,6 @@ export class TerminalView extends ItemView {
     });
     this.terminal.onData((data) => {
       this.ptyManager.write(data);
-      for (const cmd of this.historyTracker.feed(data)) {
-        void this.historyManager.record(cmd);
-      }
     });
 
     const onDocDragOver = (e: DragEvent) => {
@@ -339,37 +327,12 @@ export class TerminalView extends ItemView {
     this.terminal?.dispose();
   }
 
-  private syncToolbarButtons(): void {
-    if (!this.toolbar) return;
-    const items: ToolbarRenderItem[] = [];
-    for (const entry of this.configManager.getToolbarItems()) {
-      if (entry.type === 'divider') {
-        items.push({ type: 'divider' });
-      } else if (entry.type === 'spacer') {
-        items.push({ type: 'spacer', units: entry.units ?? 1 });
-      } else {
-        const action = this.configManager.getActionById(entry.actionId);
-        if (!action) continue;
-        items.push({
-          type: 'action',
-          id: action.id,
-          label: action.label,
-          icon: action.icon ?? 'terminal',
-          variant: action.variant,
-          onClick: () => {
-            void this.actionRegistry.execute(
-              action,
-              (text, opts) => this.sendToTerminal(text, opts),
-            );
-          },
-        });
-      }
+  sendToTerminal(text: string, options?: { paste?: boolean }): void {
+    if (options?.paste || text.includes('\n')) {
+      this.terminal?.paste(text);
+    } else {
+      this.ptyManager.write(text);
     }
-    this.toolbar.setItems(items);
-  }
-
-  sendToTerminal(text: string, _options?: { echo?: boolean }): void {
-    this.ptyManager.write(text);
     this.terminal?.focus();
   }
 
@@ -512,6 +475,16 @@ export class TerminalView extends ItemView {
 
   private captureRecentLines(maxLines: number): string {
     if (!this.terminal) return '';
+
+    if (this.serializeAddon) {
+      const serialized = this.serializeAddon.serialize({ scrollback: maxLines }).replace(/\r\n/g, '\n');
+      const lines = serialized.split('\n');
+      while (lines.length > 0 && lines[lines.length - 1].trim() === '') {
+        lines.pop();
+      }
+      return lines.slice(-maxLines).join('\n');
+    }
+
     const buf = this.terminal.buffer.active;
     const endRow = Math.min(buf.length - 1, buf.baseY + buf.cursorY);
     const lines: string[] = [];
@@ -524,6 +497,103 @@ export class TerminalView extends ItemView {
     return lines.reverse().join('\n');
   }
 
+  private openNoteToTerminalMenu(event: MouseEvent): void {
+    const { view, file } = this.getTargetMarkdownViewAndFile();
+    const selection = view?.editor?.getSelection() ?? '';
+
+    const menu = new Menu();
+    menu.addItem((item) =>
+      item
+        .setTitle('Insert current note path')
+        .setIcon('link')
+        .setDisabled(!file)
+        .onClick(() => this.insertCurrentNotePath()),
+    );
+    menu.addItem((item) =>
+      item
+        .setTitle('Insert selected text')
+        .setIcon('text-select')
+        .setDisabled(!selection)
+        .onClick(() => this.sendSelectionToTerminal()),
+    );
+    menu.addItem((item) =>
+      item
+        .setTitle('Insert full note content')
+        .setIcon('file-text')
+        .setDisabled(!file)
+        .onClick(() => {
+          void this.sendNoteContentToTerminal();
+        }),
+    );
+    menu.showAtMouseEvent(event);
+  }
+
+  private openMoreMenu(event: MouseEvent): void {
+    const menu = new Menu();
+    menu.addItem((item) =>
+      item
+        .setTitle(`Switch profile (${this.activeProfileName})`)
+        .setIcon('palette')
+        .onClick(() => this.showProfilePopup()),
+    );
+    menu.addItem((item) =>
+      item
+        .setTitle('Environment variables')
+        .setIcon('key-round')
+        .onClick(() => this.showEnvPopup()),
+    );
+    menu.addSeparator();
+    menu.addItem((item) =>
+      item
+        .setTitle(this.isFullscreen ? 'Exit fullscreen' : 'Toggle fullscreen')
+        .setIcon(this.isFullscreen ? 'minimize-2' : 'maximize-2')
+        .onClick(() => this.toggleFullscreen()),
+    );
+    menu.addItem((item) =>
+      item
+        .setTitle('Open in new window')
+        .setIcon('external-link')
+        .onClick(() => {
+          void this.openNewWindow();
+        }),
+    );
+    menu.showAtMouseEvent(event);
+  }
+
+  insertCurrentNotePath(): void {
+    const { file } = this.getTargetMarkdownViewAndFile();
+    if (!file) {
+      new Notice('No active note.');
+      return;
+    }
+    const escaped = shellEscape(file.path, { shell: this.configManager.getShell() });
+    this.sendToTerminal(escaped, { paste: true });
+  }
+
+  sendSelectionToTerminal(): void {
+    const { view } = this.getTargetMarkdownViewAndFile();
+    const selection = view?.editor?.getSelection();
+    if (!selection) {
+      new Notice('No selected text.');
+      return;
+    }
+    this.sendToTerminal(selection, { paste: true });
+  }
+
+  async sendNoteContentToTerminal(): Promise<void> {
+    const { file } = this.getTargetMarkdownViewAndFile();
+    if (!file) {
+      new Notice('No active note.');
+      return;
+    }
+    const content = await this.app.vault.cachedRead(file);
+    if (!content) {
+      new Notice('Note is empty.');
+      return;
+    }
+    this.sendToTerminal(content, { paste: true });
+  }
+
   private showEnvPopup(): void {
     new EnvPopupModal(
       this.app,
@@ -531,13 +601,6 @@ export class TerminalView extends ItemView {
       this.pluginDir,
       this.configManager,
     ).open();
-  }
-
-  private async showHistoryPopup(): Promise<void> {
-    const entries = await this.historyManager.loadEntries();
-    new HistoryPopupModal(this.app, entries, (command) => {
-      this.sendToTerminal(command + '\n');
-    }).open();
   }
 
   private showProfilePopup(): void {
@@ -565,24 +628,7 @@ export class TerminalView extends ItemView {
     }
   }
 
-  private async sendNoteToTerminal(): Promise<void> {
-    const { view, file } = this.getTargetMarkdownViewAndFile();
-    const selection = view?.editor?.getSelection();
-    if (selection) {
-      this.sendToTerminal(selection);
-      return;
-    }
-    if (file) {
-      const content = await this.app.vault.cachedRead(file);
-      if (content) {
-        this.sendToTerminal(content);
-        return;
-      }
-    }
-    new Notice('No active note or selected text to send.');
-  }
-
-  private async addTerminalOutputToNote(): Promise<void> {
+  async captureOutputToNote(): Promise<void> {
     const { file } = this.getTargetMarkdownViewAndFile();
     if (!file) {
       new Notice('No active note to append terminal output.');
@@ -596,7 +642,7 @@ export class TerminalView extends ItemView {
         new Notice('Terminal buffer is empty.');
         return;
       }
-      const ts = formatHistoryTimestamp(new Date());
+      const ts = formatTimestamp(new Date());
       const block = `\n## Terminal Output (${ts})\n\`\`\`vault-terminal profile=${this.activeProfileName}\n${output}\n\`\`\`\n`;
       await this.app.vault.append(file, block);
       new Notice(`Appended ${lineCount} lines to ${file.basename}.`);
