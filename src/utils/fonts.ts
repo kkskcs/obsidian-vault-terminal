@@ -226,10 +226,16 @@ export async function ensureFontLoaded(
 }
 
 export function sanitizeFontFamilyList(raw: string): string | undefined {
-  const tokens = raw
-    .split(',')
-    .map((t) => t.trim())
-    .filter((t) => t.length > 0 && t !== '""' && t !== "''" && !t.includes('var('));
+  const tokens: string[] = [];
+  for (const part of raw.split(',')) {
+    const t = part.trim();
+    if (!t) continue;
+    if (/^"[^"\r\n]+"$/.test(t) || /^'[^'\r\n]+'$/.test(t)) {
+      tokens.push(t);
+    } else if (/^[a-zA-Z0-9_-]+(?:\s+[a-zA-Z0-9_-]+)*$/.test(t)) {
+      tokens.push(/\s/.test(t) ? `"${t}"` : t);
+    }
+  }
   return tokens.length > 0 ? tokens.join(', ') : undefined;
 }
 
@@ -257,5 +263,12 @@ export function resolveObsidianMonospaceFont(): string | undefined {
     return undefined;
   }
   const raw = getComputedStyle(document.body).getPropertyValue('--font-monospace').trim();
-  return sanitizeFontFamilyList(raw);
+  const sanitized = sanitizeFontFamilyList(raw);
+  if (!sanitized) return undefined;
+  if (typeof CSS !== 'undefined' && typeof CSS.supports === 'function') {
+    if (!CSS.supports('font', `12px ${sanitized}`)) {
+      return 'monospace';
+    }
+  }
+  return sanitized;
 }
