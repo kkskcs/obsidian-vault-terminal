@@ -586,6 +586,20 @@ export class TerminalView extends ItemView {
       return;
     }
 
+    if (this.terminal?.hasSelection()) {
+      const selected = this.terminal
+        .getSelection()
+        .replace(/\r\n/g, '\n')
+        .replace(/\n+$/, '');
+      if (selected) {
+        const ts = formatTimestamp(new Date());
+        const block = `\n## Terminal Output (${ts})\n\`\`\`vault-terminal profile=${this.activeProfileName}\n${selected}\n\`\`\`\n`;
+        await this.app.vault.append(file, block);
+        new Notice(`Appended selection to ${file.basename}.`);
+        return;
+      }
+    }
+
     const cfg = this.configManager.get().addToNote ?? { lines: 200, askLines: true };
     const appendOutput = async (lineCount: number) => {
       const output = this.captureRecentLines(lineCount);
