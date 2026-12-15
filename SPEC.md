@@ -848,7 +848,6 @@ obsidian-vault-terminal/
 ├── src/
 │   ├── main.ts                 # 플러그인 진입점
 │   ├── ui/
-│   │   ├── toolbar.ts          # 액션 버튼 툴바
 │   │   ├── settingsTab.ts      # 설정 탭 코디네이터
 │   │   ├── settings/           # 설정 탭별 모듈 (general, profile, runtime, about, shared)
 │   │   ├── modals.ts           # 설정 편집/확인 모달

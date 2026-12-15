@@ -6,38 +6,6 @@
   overflow: hidden;
 }
 
-.vault-terminal-toolbar {
-  display: flex;
-  align-items: center;
-  min-height: 32px;
-  gap: 4px;
-  padding: 3px 8px;
-  border-bottom: 1px solid var(--background-modifier-border);
-  background-color: var(--background-secondary);
-  flex-shrink: 0;
-}
-
-.vault-terminal-toolbar-primary {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-
-.vault-terminal-toolbar-utils {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  margin-left: auto;
-}
-
-.vault-terminal-toolbar-divider {
-  width: 1px;
-  height: 14px;
-  background-color: var(--background-modifier-border);
-  margin: 0 4px;
-  flex-shrink: 0;
-}
-
 .vault-terminal-icon-btn {
   display: flex;
   align-items: center;
@@ -391,14 +359,6 @@
   display: block;
   width: 5px;
   height: 5px;
-}
-
-/* Fullscreen terminal */
-.vault-terminal-container.is-fullscreen {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  background-color: var(--background-primary);
 }
 
 /* Terminal search bar */
