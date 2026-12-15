@@ -1,6 +1,5 @@
 import { FitAddon } from '@xterm/addon-fit';
 import { SearchAddon } from '@xterm/addon-search';
-import { SerializeAddon } from '@xterm/addon-serialize';
 import { Unicode11Addon } from '@xterm/addon-unicode11';
 import { WebLinksAddon } from '@xterm/addon-web-links';
 import { WebglAddon } from '@xterm/addon-webgl';
@@ -27,7 +26,7 @@ import {
 } from '../utils/fonts';
 import { registerLinkProvider } from './links';
 import { PtyManager } from './pty';
-import { serializeTerminalSelection } from './serializeSelection';
+import { serializeRecentTerminalLines, serializeTerminalSelection } from './serializeSelection';
 import { parseObsidianUriFilePath, shellEscape } from './shellEscape';
 
 export const TERMINAL_VIEW_TYPE = 'vault-terminal';
@@ -41,7 +40,6 @@ export class TerminalView extends ItemView {
   private terminal: Terminal | null = null;
   private fitAddon: FitAddon | null = null;
   private searchAddon: SearchAddon | null = null;
-  private serializeAddon: SerializeAddon | null = null;
   private webglAddon: WebglAddon | null = null;
   private xtermEl: HTMLElement | null = null;
   private searchBarEl: HTMLElement | null = null;
@@ -139,7 +137,6 @@ export class TerminalView extends ItemView {
 
     this.fitAddon = new FitAddon();
     this.searchAddon = new SearchAddon();
-    this.serializeAddon = new SerializeAddon();
     const unicode11 = new Unicode11Addon();
     const opts = this.configManager.get().terminalOptions ?? {};
     await ensureFontLoaded(this.pluginDir, opts.fontFamily);
@@ -161,7 +158,6 @@ export class TerminalView extends ItemView {
     });
     this.terminal.loadAddon(this.fitAddon);
     this.terminal.loadAddon(this.searchAddon);
-    this.terminal.loadAddon(this.serializeAddon);
     this.terminal.loadAddon(unicode11);
     this.terminal.loadAddon(
       new WebLinksAddon((_e, uri) => {
@@ -497,26 +493,7 @@ export class TerminalView extends ItemView {
 
   private captureRecentLines(maxLines: number): string {
     if (!this.terminal) return '';
-
-    if (this.serializeAddon) {
-      const serialized = this.serializeAddon.serialize({ scrollback: maxLines }).replace(/\r\n/g, '\n');
-      const lines = serialized.split('\n');
-      while (lines.length > 0 && lines[lines.length - 1].trim() === '') {
-        lines.pop();
-      }
-      return lines.slice(-maxLines).join('\n');
-    }
-
-    const buf = this.terminal.buffer.active;
-    const endRow = Math.min(buf.length - 1, buf.baseY + buf.cursorY);
-    const lines: string[] = [];
-    for (let i = endRow; i >= 0 && lines.length < maxLines; i--) {
-      const line = buf.getLine(i);
-      const text = line ? line.translateToString(true) : '';
-      if (lines.length === 0 && text === '') continue;
-      lines.push(text);
-    }
-    return lines.reverse().join('\n');
+    return serializeRecentTerminalLines(this.terminal, maxLines);
   }
 
   insertCurrentNotePath(): void {

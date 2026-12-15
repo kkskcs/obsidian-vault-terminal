@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Terminal } from '@xterm/xterm';
-import { serializeTerminalSelection } from '../src/terminal/serializeSelection';
+import { serializeRecentTerminalLines, serializeTerminalSelection } from '../src/terminal/serializeSelection';
 
 interface MockCellSpec {
   ch: string;
@@ -22,11 +22,15 @@ function createMockTerminal(
     getSelection: () => '',
     buffer: {
       active: {
+        length: rows.length,
+        baseY: 0,
+        cursorY: rows.length - 1,
         getLine: (y: number) => {
           const row = rows[y];
           if (!row) return undefined;
           return {
             length: row.length,
+            translateToString: () => row.map((c) => c.ch || ' ').join('').trimEnd(),
             getCell: (x: number) => {
               const c = row[x];
               if (!c) return undefined;
@@ -67,4 +71,21 @@ test('serializeTerminalSelection preserves ANSI palette, bold, and RGB colors ac
   const term = createMockTerminal(rows, { start: { x: 0, y: 0 }, end: { x: 2, y: 1 } });
   const result = serializeTerminalSelection(term);
   assert.equal(result, 'o\x1b[1;32mk\x1b[0m\n\x1b[38;2;255;128;64mR\x1b[0;4;91mG\x1b[0m');
+});
+
+test('serializeTerminalSelection preserves leading indentation on multi-line selection', () => {
+  const rows: MockCellSpec[][] = [
+    [{ ch: '' }, { ch: ' ' }, { ch: 'a' }, { ch: '1' }],
+    [{ ch: ' ' }, { ch: ' ' }, { ch: 'b' }, { ch: '2' }],
+  ];
+  const term = createMockTerminal(rows, { start: { x: 2, y: 0 }, end: { x: 4, y: 1 } });
+  assert.equal(serializeTerminalSelection(term), '  a1\n  b2');
+});
+
+test('serializeRecentTerminalLines preserves leading spaces without CSI C escapes', () => {
+  const rows: MockCellSpec[][] = [
+    [{ ch: '' }, { ch: '' }, { ch: 'x', fgPalette: 6 }],
+  ];
+  const term = createMockTerminal(rows, { start: { x: 0, y: 0 }, end: { x: 3, y: 0 } });
+  assert.equal(serializeRecentTerminalLines(term, 10), '  \x1b[36mx\x1b[0m');
 });

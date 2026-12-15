@@ -10,10 +10,13 @@ export function parseCodeBlockProfile(infoLine: string): string | undefined {
 }
 
 export function renderAnsiToHtml(source: string): string {
+  const expanded = source.replace(/\x1b\[(\d*)C/g, (_, n: string) =>
+    ' '.repeat(Math.max(1, parseInt(n || '1', 10))),
+  );
   const ansiUp = new AnsiUp();
   ansiUp.use_classes = true;
   ansiUp.escape_html = true;
-  return ansiUp.ansi_to_html(source);
+  return ansiUp.ansi_to_html(expanded);
 }
 
 const CSS_VAR_MAP: Record<string, string> = {
@@ -105,6 +108,7 @@ export function renderVaultTerminalCodeBlock(
   }
   pre.style.backgroundColor = vars['--vt-bg'];
   pre.style.color = vars['--vt-fg'];
+  pre.style.whiteSpace = 'pre';
   if (vars['--vt-font-family']) pre.style.fontFamily = vars['--vt-font-family'];
   if (vars['--vt-font-size']) pre.style.fontSize = vars['--vt-font-size'];
   if (vars['--vt-line-height']) pre.style.lineHeight = vars['--vt-line-height'];
@@ -115,6 +119,7 @@ export function renderVaultTerminalCodeBlock(
   code.style.fontFamily = 'inherit';
   code.style.fontSize = 'inherit';
   code.style.lineHeight = 'inherit';
+  code.style.whiteSpace = 'pre';
   code.style.padding = '0';
   code.innerHTML = renderAnsiToHtml(source);
 }
