@@ -3,7 +3,6 @@ import * as path from 'path';
 import { ConfigManager } from './config/configManager';
 import { renderVaultTerminalCodeBlock } from './terminal/codeBlockRenderer';
 import { TERMINAL_VIEW_TYPE, TerminalView } from './terminal/terminal';
-import { registerCustomIcons } from './ui/iconRegistry';
 import { VaultTerminalSettingTab } from './ui/settingsTab';
 import { ensureFontLoaded } from './utils/fonts';
 import {
@@ -29,7 +28,6 @@ export default class VaultTerminalPlugin extends Plugin {
     }
 
     const pluginDir = this.getPluginDir();
-    registerCustomIcons();
 
     this.configManager = new ConfigManager(this.app, this);
     await this.configManager.load();

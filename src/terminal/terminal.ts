@@ -101,8 +101,12 @@ export class TerminalView extends ItemView {
 
     const toolbarEl = container.createDiv({ cls: 'vault-terminal-toolbar' });
     const callbacks: ToolbarCallbacks = {
-      onNoteToTerminalClick: (e) => this.openNoteToTerminalMenu(e),
-      onTerminalToNoteClick: () => {
+      onInsertNotePath: () => this.insertCurrentNotePath(),
+      onInsertSelection: () => this.sendSelectionToTerminal(),
+      onInsertNoteContent: () => {
+        void this.sendNoteContentToTerminal();
+      },
+      onCaptureToNote: () => {
         void this.captureOutputToNote();
       },
       onSearchClick: () => this.toggleSearchBar(),
@@ -495,37 +499,6 @@ export class TerminalView extends ItemView {
       lines.push(text);
     }
     return lines.reverse().join('\n');
-  }
-
-  private openNoteToTerminalMenu(event: MouseEvent): void {
-    const { view, file } = this.getTargetMarkdownViewAndFile();
-    const selection = view?.editor?.getSelection() ?? '';
-
-    const menu = new Menu();
-    menu.addItem((item) =>
-      item
-        .setTitle('Insert current note path')
-        .setIcon('link')
-        .setDisabled(!file)
-        .onClick(() => this.insertCurrentNotePath()),
-    );
-    menu.addItem((item) =>
-      item
-        .setTitle('Insert selected text')
-        .setIcon('text-select')
-        .setDisabled(!selection)
-        .onClick(() => this.sendSelectionToTerminal()),
-    );
-    menu.addItem((item) =>
-      item
-        .setTitle('Insert full note content')
-        .setIcon('file-text')
-        .setDisabled(!file)
-        .onClick(() => {
-          void this.sendNoteContentToTerminal();
-        }),
-    );
-    menu.showAtMouseEvent(event);
   }
 
   private openMoreMenu(event: MouseEvent): void {
