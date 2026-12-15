@@ -436,6 +436,50 @@
 }
 
 /* vault-terminal codeblock renderer */
+.vault-terminal-codeblock-wrap {
+  position: relative;
+}
+
+.vault-terminal-codeblock-actions {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  opacity: 0.45;
+  transition: opacity 120ms ease;
+  z-index: 2;
+}
+
+.vault-terminal-codeblock-wrap:hover .vault-terminal-codeblock-actions {
+  opacity: 1;
+}
+
+.vault-terminal-codeblock-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 5px;
+  border: 1px solid var(--background-modifier-border);
+  background-color: var(--background-secondary);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.vault-terminal-codeblock-btn:hover {
+  background-color: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.vault-terminal-codeblock-btn svg {
+  width: 13px;
+  height: 13px;
+}
+
 .markdown-rendered pre.vault-terminal-codeblock,
 pre.vault-terminal-codeblock {
   background-color: var(--vt-bg, #1e1e1e);
@@ -448,6 +492,22 @@ pre.vault-terminal-codeblock {
   font-size: var(--vt-font-size, var(--font-ui-small));
   line-height: var(--vt-line-height, 1.4);
   white-space: pre;
+}
+
+.markdown-rendered pre.vault-terminal-codeblock.is-plain,
+pre.vault-terminal-codeblock.is-plain {
+  background-color: var(--code-background);
+  color: var(--code-normal);
+  font-family: var(--font-monospace);
+  font-size: var(--code-size);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.markdown-rendered pre.vault-terminal-codeblock.is-plain code,
+pre.vault-terminal-codeblock.is-plain code {
+  white-space: pre-wrap;
 }
 
 .markdown-rendered pre.vault-terminal-codeblock code,
