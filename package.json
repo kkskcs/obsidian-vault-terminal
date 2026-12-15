@@ -9,6 +9,7 @@
     "clean": "rm -rf dist",
     "link-vault": "node scripts/link-vault.mjs",
     "pack": "node scripts/pack-dist.mjs",
+    "test": "node scripts/run-tests.mjs",
     "format": "prettier --write \"src/**/*.ts\""
   },
   "keywords": [],
