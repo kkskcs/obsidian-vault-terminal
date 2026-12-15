@@ -15,7 +15,6 @@ import {
   EnvPopupModal,
   ProfilePopupModal,
 } from '../ui/terminalModals';
-import { Toolbar, ToolbarCallbacks } from '../ui/toolbar';
 import {
   getEnabledInternalPlugin,
   getFilePathFromDrop,
@@ -47,7 +46,6 @@ export class TerminalView extends ItemView {
   private searchBarEl: HTMLElement | null = null;
   private searchInputEl: HTMLInputElement | null = null;
   private ptyManager: PtyManager;
-  private toolbar: Toolbar | null = null;
   private terminalScope: Scope;
   private scopeActive = false;
   private resizeObserver: ResizeObserver | null = null;
@@ -55,7 +53,6 @@ export class TerminalView extends ItemView {
   private configManager: ConfigManager;
   private activeProfileName = DEFAULT_PROFILE_NAME;
   private lastMarkdownFile: TFile | null = null;
-  private isFullscreen = false;
 
   constructor(
     leaf: WorkspaceLeaf,
@@ -67,6 +64,41 @@ export class TerminalView extends ItemView {
     this.ptyManager = new PtyManager();
     this.terminalScope = new Scope();
     this.configManager = configManager;
+
+    this.addAction('search', 'Search (Ctrl/Cmd+F)', () => this.toggleSearchBar());
+    this.addAction('file-plus-2', 'Capture terminal output to note', () => {
+      void this.captureOutputToNote();
+    });
+    this.addAction('file-text', 'Insert full note content', () => {
+      void this.sendNoteContentToTerminal();
+    });
+    this.addAction('quote', 'Insert selected text', () => this.sendSelectionToTerminal());
+    this.addAction('file-symlink', 'Insert current note path', () => this.insertCurrentNotePath());
+  }
+
+  onPaneMenu(menu: Menu, source: string): void {
+    menu.addItem((item) =>
+      item
+        .setTitle(`Switch profile (${this.activeProfileName})`)
+        .setIcon('palette')
+        .onClick(() => this.showProfilePopup()),
+    );
+    menu.addItem((item) =>
+      item
+        .setTitle('Environment variables')
+        .setIcon('key-round')
+        .onClick(() => this.showEnvPopup()),
+    );
+    menu.addItem((item) =>
+      item
+        .setTitle('Open new terminal window')
+        .setIcon('external-link')
+        .onClick(() => {
+          void this.openNewWindow();
+        }),
+    );
+    menu.addSeparator();
+    super.onPaneMenu(menu, source);
   }
 
   getViewType(): string {
@@ -98,21 +130,6 @@ export class TerminalView extends ItemView {
     const container = this.contentEl;
     container.empty();
     container.addClass('vault-terminal-container');
-
-    const toolbarEl = container.createDiv({ cls: 'vault-terminal-toolbar' });
-    const callbacks: ToolbarCallbacks = {
-      onInsertNotePath: () => this.insertCurrentNotePath(),
-      onInsertSelection: () => this.sendSelectionToTerminal(),
-      onInsertNoteContent: () => {
-        void this.sendNoteContentToTerminal();
-      },
-      onCaptureToNote: () => {
-        void this.captureOutputToNote();
-      },
-      onSearchClick: () => this.toggleSearchBar(),
-      onMoreClick: (e) => this.openMoreMenu(e),
-    };
-    this.toolbar = new Toolbar(toolbarEl, callbacks);
 
     this.createSearchBar(container);
 
@@ -501,38 +518,6 @@ export class TerminalView extends ItemView {
     return lines.reverse().join('\n');
   }
 
-  private openMoreMenu(event: MouseEvent): void {
-    const menu = new Menu();
-    menu.addItem((item) =>
-      item
-        .setTitle(`Switch profile (${this.activeProfileName})`)
-        .setIcon('palette')
-        .onClick(() => this.showProfilePopup()),
-    );
-    menu.addItem((item) =>
-      item
-        .setTitle('Environment variables')
-        .setIcon('key-round')
-        .onClick(() => this.showEnvPopup()),
-    );
-    menu.addSeparator();
-    menu.addItem((item) =>
-      item
-        .setTitle(this.isFullscreen ? 'Exit fullscreen' : 'Toggle fullscreen')
-        .setIcon(this.isFullscreen ? 'minimize-2' : 'maximize-2')
-        .onClick(() => this.toggleFullscreen()),
-    );
-    menu.addItem((item) =>
-      item
-        .setTitle('Open in new window')
-        .setIcon('external-link')
-        .onClick(() => {
-          void this.openNewWindow();
-        }),
-    );
-    menu.showAtMouseEvent(event);
-  }
-
   insertCurrentNotePath(): void {
     const { file } = this.getTargetMarkdownViewAndFile();
     if (!file) {
@@ -581,13 +566,6 @@ export class TerminalView extends ItemView {
       this.activeProfileName = name;
       this.applyProfileTheme(name);
     }).open();
-  }
-
-  private toggleFullscreen(): void {
-    this.isFullscreen = !this.isFullscreen;
-    this.contentEl.toggleClass('is-fullscreen', this.isFullscreen);
-    this.scheduleFitAndResizePty();
-    this.terminal?.focus();
   }
 
   private async openNewWindow(): Promise<void> {
