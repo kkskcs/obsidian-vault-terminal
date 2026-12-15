@@ -55,7 +55,12 @@ export class EnvVarModal extends Modal {
           .setButtonText('Confirm')
           .setCta()
           .onClick(async () => {
-            await this.onSubmit(this.key, this.value, this.description);
+            const trimmedKey = this.key.trim();
+            if (!trimmedKey || /[\s=]/.test(trimmedKey)) {
+              new Notice('Environment variable key must be non-empty and contain no spaces or "=".');
+              return;
+            }
+            await this.onSubmit(trimmedKey, this.value, this.description);
             this.submitted = true;
             this.close();
           }),
@@ -69,7 +74,7 @@ export class EnvVarModal extends Modal {
 
   onClose(): void {
     this.contentEl.empty();
-    if (this.submitted) requestAnimationFrame(() => requestAnimationFrame(() => this.afterClose?.()));
+    if (this.submitted) this.afterClose?.();
   }
 }
 
@@ -128,6 +133,93 @@ export class ProfileNameModal extends Modal {
 
   onClose(): void {
     this.contentEl.empty();
-    if (this.submitted) requestAnimationFrame(() => requestAnimationFrame(() => this.afterClose?.()));
+    if (this.submitted) this.afterClose?.();
+  }
+}
+
+export class ConfirmModal extends Modal {
+  constructor(
+    app: App,
+    private readonly titleText: string,
+    private readonly message: string,
+    private readonly onConfirm: () => Promise<void> | void,
+    private readonly confirmText = 'Confirm',
+  ) {
+    super(app);
+  }
+
+  onOpen(): void {
+    const { contentEl } = this;
+    contentEl.createEl('h2', { text: this.titleText });
+    contentEl.createEl('p', { text: this.message });
+
+    new Setting(contentEl)
+      .addButton((b) =>
+        b
+          .setButtonText(this.confirmText)
+          .setWarning()
+          .onClick(async () => {
+            await this.onConfirm();
+            this.close();
+          }),
+      )
+      .addButton((b) => b.setButtonText('Cancel').onClick(() => this.close()));
+  }
+
+  onClose(): void {
+    this.contentEl.empty();
+  }
+}
+
+export class TextPromptModal extends Modal {
+  private value: string;
+
+  constructor(
+    app: App,
+    private readonly titleText: string,
+    private readonly label: string,
+    private readonly placeholder: string,
+    private readonly onSubmit: (value: string) => Promise<void> | void,
+    initialValue = '',
+  ) {
+    super(app);
+    this.value = initialValue;
+  }
+
+  onOpen(): void {
+    const { contentEl } = this;
+    contentEl.createEl('h2', { text: this.titleText });
+
+    new Setting(contentEl)
+      .setName(this.label)
+      .addText((t) =>
+        t
+          .setPlaceholder(this.placeholder)
+          .setValue(this.value)
+          .onChange((v) => {
+            this.value = v;
+          }),
+      );
+
+    new Setting(contentEl)
+      .addButton((b) =>
+        b
+          .setButtonText('Confirm')
+          .setCta()
+          .onClick(async () => {
+            const trimmed = this.value.trim();
+            if (!trimmed) {
+              new Notice(`${this.label} cannot be empty.`);
+              return;
+            }
+            await this.onSubmit(trimmed);
+            this.close();
+          }),
+      )
+      .addButton((b) => b.setButtonText('Cancel').onClick(() => this.close()));
+  }
+
+  onClose(): void {
+    this.contentEl.empty();
   }
 }

@@ -1,46 +1,14 @@
 import { IBufferLine, IBufferRange, ILink, ILinkProvider, Terminal } from '@xterm/xterm';
 import { App } from 'obsidian';
 import { ConfigManager } from '../config/configManager';
+import {
+  ANSI_PALETTE_KEYS,
+  DEFAULT_ANSI_COLORS,
+  DEFAULT_PROFILE_NAME,
+} from '../config/themeConstants';
+import { getTerminalCellSize } from '../utils/obsidianInternals';
 
 const WIKILINK_RE = /\[\[[^\]]+\]\]/g;
-
-const ANSI_PALETTE_KEYS = [
-  'black',
-  'red',
-  'green',
-  'yellow',
-  'blue',
-  'magenta',
-  'cyan',
-  'white',
-  'brightBlack',
-  'brightRed',
-  'brightGreen',
-  'brightYellow',
-  'brightBlue',
-  'brightMagenta',
-  'brightCyan',
-  'brightWhite',
-] as const;
-
-const DEFAULT_ANSI_COLORS = [
-  '#2e3436',
-  '#cc0000',
-  '#4e9a06',
-  '#c4a000',
-  '#3465a4',
-  '#75507b',
-  '#06989a',
-  '#d3d7cf',
-  '#555753',
-  '#ef2929',
-  '#8ae234',
-  '#fce94f',
-  '#729fcf',
-  '#ad7fa8',
-  '#34e2e2',
-  '#eeeeec',
-];
 
 const COLOR_CUBE_STEPS = [0, 95, 135, 175, 215, 255];
 
@@ -82,25 +50,9 @@ export function findMatches(text: string): MatchResult[] {
   return results;
 }
 
-function getCellSize(terminal: Terminal): { w: number; h: number } {
-  const dims = (
-    terminal as unknown as {
-      _core?: { _renderService?: { dimensions?: { css?: { cell?: { width: number; height: number } } } } };
-    }
-  )._core?._renderService?.dimensions?.css?.cell;
-  if (dims) return { w: dims.width, h: dims.height };
-
-  const screen = terminal.element?.querySelector('.xterm-screen') as HTMLElement | null;
-  if (!screen) return { w: 8, h: 16 };
-  return {
-    w: screen.offsetWidth / terminal.cols,
-    h: screen.offsetHeight / terminal.rows,
-  };
-}
-
 function getFallbackFg(configManager: ConfigManager): string {
   const config = configManager.get();
-  const profileName = config.defaultProfile ?? 'basic';
+  const profileName = config.defaultProfile ?? DEFAULT_PROFILE_NAME;
   return config.profiles?.[profileName]?.theme?.foreground ?? '#d4d4d4';
 }
 
@@ -115,7 +67,7 @@ function resolvePaletteColor(terminal: Terminal, configManager: ConfigManager, i
     if (terminalColor) return terminalColor;
 
     const config = configManager.get();
-    const profileName = config.defaultProfile ?? 'basic';
+    const profileName = config.defaultProfile ?? DEFAULT_PROFILE_NAME;
     const profileColor = config.profiles?.[profileName]?.theme?.[key];
     return profileColor ?? DEFAULT_ANSI_COLORS[index];
   }
@@ -209,7 +161,7 @@ class VaultLinkProvider implements ILinkProvider {
     const screen = this.terminal.element?.querySelector('.xterm-screen') as HTMLElement | null;
     if (!screen) return;
 
-    const { w, h } = getCellSize(this.terminal);
+    const { w, h } = getTerminalCellSize(this.terminal);
     const color = resolveFgColor(this.terminal, this.configManager, bufferLineIndex, range.start.x);
     const viewportY = this.terminal.buffer.active.viewportY;
     const screenY = (range.start.y - 1 - viewportY) * h;
@@ -217,17 +169,12 @@ class VaultLinkProvider implements ILinkProvider {
     const width = (range.end.x - range.start.x + 1) * w;
 
     const el = document.createElement('div');
-    el.className = 'xterm-hover';
-    el.style.cssText = [
-      'position:absolute',
-      `left:${screenX}px`,
-      `top:${screenY + h - 2}px`,
-      `width:${width}px`,
-      `height:${Math.max(1, Math.ceil(h / 12))}px`,
-      `background:${color}`,
-      'pointer-events:none',
-      'z-index:20',
-    ].join(';');
+    el.className = 'xterm-hover vault-terminal-link-underline';
+    el.style.left = `${screenX}px`;
+    el.style.top = `${screenY + h - 2}px`;
+    el.style.width = `${width}px`;
+    el.style.height = `${Math.max(1, Math.ceil(h / 12))}px`;
+    el.style.background = color;
     screen.appendChild(el);
     this.overlayEl = el;
   }

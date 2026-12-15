@@ -1,5 +1,7 @@
-import { App, FileSystemAdapter, Notice, TFile } from 'obsidian';
+import { App, FileSystemAdapter, Notice } from 'obsidian';
+import * as os from 'os';
 import { machineIdSync } from 'node-machine-id';
+import { DEFAULT_PROFILE_NAME } from './themeConstants';
 
 export interface ActionParam {
   name: string;
@@ -213,6 +215,14 @@ export function flattenEnvVars(env?: Record<string, EnvVarEntry>): Record<string
   );
 }
 
+export interface TerminalOptions {
+  fontFamily?: string;
+  fontSize?: number;
+  lineHeight?: number;
+  cursorStyle?: 'block' | 'underline' | 'bar';
+  scrollback?: number;
+}
+
 export interface VaultTerminalConfig {
   version?: string;
   vaultRoot?: boolean;
@@ -220,7 +230,7 @@ export interface VaultTerminalConfig {
   locale?: LocaleSetting;
   runtime?: MachineRuntimeMap;
   shells?: PlatformShellMap;
-  terminalOptions?: Record<string, unknown>;
+  terminalOptions?: TerminalOptions;
   profiles?: Record<string, Profile>;
   defaultProfile?: string;
   env?: Record<string, EnvVarEntry>;
@@ -229,8 +239,6 @@ export interface VaultTerminalConfig {
   history?: HistoryConfig;
   actions?: ActionDef[];
   toolbar?: string[];
-  ruleSets?: Array<{ id: string; label: string; actions: string[] }>;
-  pathPatterns?: { enabled: boolean; patterns: Array<{ name: string; regex: string }> };
 }
 
 interface ConfigDataStore {
@@ -583,6 +591,13 @@ export const PREDEFINED_PROFILES: Record<string, Profile> = {
   },
 };
 
+export function cloneProfile(profile: Profile): Profile {
+  return {
+    ...profile,
+    theme: { ...profile.theme },
+  };
+}
+
 const DEFAULT_CONFIG: VaultTerminalConfig = {
   version: '1.0.0',
   vaultRoot: true,
@@ -590,27 +605,21 @@ const DEFAULT_CONFIG: VaultTerminalConfig = {
   locale: 'system',
   terminalOptions: { fontSize: 12, scrollback: 1000 },
   profiles: {
-    basic: PREDEFINED_PROFILES['basic'],
+    [DEFAULT_PROFILE_NAME]: cloneProfile(PREDEFINED_PROFILES[DEFAULT_PROFILE_NAME]),
   },
-  defaultProfile: 'basic',
+  defaultProfile: DEFAULT_PROFILE_NAME,
   env: {},
   openBehavior: { location: 'split-down', pinned: true },
   addToNote: { lines: 200, askLines: true },
   history: { mode: 'none' },
   actions: [],
   toolbar: [],
-  pathPatterns: {
-    enabled: true,
-    patterns: [
-      { name: 'relative', regex: '\\.\\/.+(\\.\\w+)?' },
-      { name: 'filename', regex: '[\\w\\-. ]+\\.(md|txt|yaml|json|sh)' },
-    ],
-  },
 };
 
 export class ConfigManager {
   private config: VaultTerminalConfig = { ...DEFAULT_CONFIG };
   private listeners: Array<() => void> = [];
+  private cachedMachineId: string | null = null;
 
   constructor(
     private readonly app: App,
@@ -679,7 +688,15 @@ export class ConfigManager {
   }
 
   getMachineId(): string {
-    return machineIdSync(true);
+    if (this.cachedMachineId) {
+      return this.cachedMachineId;
+    }
+    try {
+      this.cachedMachineId = machineIdSync(true);
+    } catch {
+      this.cachedMachineId = `${process.platform}-${os.hostname()}`;
+    }
+    return this.cachedMachineId;
   }
 
   getMachineRuntime(): RuntimeConfig {
