@@ -15,7 +15,11 @@ import {
   getFilePathFromDrop,
   openExternalUrl,
 } from '../utils/obsidianInternals';
-import { ensureFontLoaded, resolveObsidianMonospaceFont } from '../utils/fonts';
+import {
+  ensureFontLoaded,
+  formatTerminalFontFamily,
+  resolveObsidianMonospaceFont,
+} from '../utils/fonts';
 import { registerLinkProvider } from './links';
 import { PtyManager } from './pty';
 import { parseObsidianUriFilePath, shellEscape } from './shellEscape';
@@ -109,7 +113,7 @@ export class TerminalView extends ItemView {
       allowProposedApi: true,
       fontFamily: this.resolvedFontFamily(),
       fontSize: this.resolvedFontSize(),
-      lineHeight: opts.lineHeight || 1.0,
+      lineHeight: this.resolvedLineHeight(),
       cursorStyle: opts.cursorStyle || 'block',
       scrollback: opts.scrollback || 1000,
       theme: { ...profile?.theme, background: resolvedBg },
@@ -155,7 +159,7 @@ export class TerminalView extends ItemView {
         const p = this.configManager.get().profiles?.[this.configManager.get().defaultProfile ?? DEFAULT_PROFILE_NAME];
         this.terminal.options.fontFamily = this.resolvedFontFamily();
         this.terminal.options.fontSize = this.resolvedFontSize();
-        this.terminal.options.lineHeight = o.lineHeight || 1.0;
+        this.terminal.options.lineHeight = this.resolvedLineHeight();
         this.terminal.options.cursorStyle = o.cursorStyle || 'block';
         this.terminal.options.scrollback = o.scrollback || 1000;
         if (p) {
@@ -165,6 +169,7 @@ export class TerminalView extends ItemView {
           this.terminal.options.theme = { ...p.theme, background: bg };
           xtermEl.style.background = bg;
         }
+        this.webglAddon?.clearTextureAtlas?.();
         this.terminal.clearTextureAtlas?.();
         this.scheduleFitAndResizePty();
       })();
@@ -325,12 +330,23 @@ export class TerminalView extends ItemView {
 
   private resolvedFontFamily(): string | undefined {
     const cfg = this.configManager.get();
-    return cfg.terminalOptions?.fontFamily || resolveObsidianMonospaceFont();
+    return formatTerminalFontFamily(cfg.terminalOptions?.fontFamily, resolveObsidianMonospaceFont());
   }
 
   private resolvedFontSize(): number {
-    const cfg = this.configManager.get();
-    return cfg.terminalOptions?.fontSize || 12;
+    const raw = this.configManager.get().terminalOptions?.fontSize;
+    if (typeof raw === 'number' && Number.isFinite(raw) && raw >= 6 && raw <= 72) {
+      return raw;
+    }
+    return 12;
+  }
+
+  private resolvedLineHeight(): number {
+    const raw = this.configManager.get().terminalOptions?.lineHeight;
+    if (typeof raw === 'number' && Number.isFinite(raw) && raw >= 0.8 && raw <= 3.0) {
+      return raw;
+    }
+    return 1.0;
   }
 
   private showEnvPopup(): void {}

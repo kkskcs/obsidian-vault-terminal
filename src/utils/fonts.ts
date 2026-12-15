@@ -221,13 +221,41 @@ export async function ensureFontLoaded(
     (document.fonts as unknown as { add(f: FontFace): void }).add(loaded);
   }
   loadedFontIds.add(font.id);
+  await document.fonts.ready;
   return true;
+}
+
+export function sanitizeFontFamilyList(raw: string): string | undefined {
+  const tokens = raw
+    .split(',')
+    .map((t) => t.trim())
+    .filter((t) => t.length > 0 && t !== '""' && t !== "''" && !t.includes('var('));
+  return tokens.length > 0 ? tokens.join(', ') : undefined;
+}
+
+export function formatTerminalFontFamily(
+  fontFamily: string | undefined,
+  obsidianFallback?: string,
+): string | undefined {
+  const sanitizedFallback = sanitizeFontFamilyList(obsidianFallback ?? '');
+  const trimmed = fontFamily?.trim() ?? '';
+  if (!trimmed) {
+    return sanitizedFallback;
+  }
+  if (trimmed.includes(',')) {
+    return sanitizeFontFamilyList(trimmed);
+  }
+  const alreadyQuoted =
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"));
+  const quoted = /\s/.test(trimmed) && !alreadyQuoted ? `"${trimmed}"` : trimmed;
+  return `${quoted}, ${sanitizedFallback ?? 'monospace'}`;
 }
 
 export function resolveObsidianMonospaceFont(): string | undefined {
   if (typeof document === 'undefined' || !document.body) {
     return undefined;
   }
-  const value = getComputedStyle(document.body).getPropertyValue('--font-monospace').trim();
-  return value || undefined;
+  const raw = getComputedStyle(document.body).getPropertyValue('--font-monospace').trim();
+  return sanitizeFontFamilyList(raw);
 }
