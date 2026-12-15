@@ -135,17 +135,26 @@ function renderTerminalOptions(
 
   new Setting(container)
     .setName('Font size')
-    .setDesc('Font size in pixels.')
+    .setDesc('Font size in pixels (6–72).')
     .addText((t) =>
       t
         .setPlaceholder('12')
         .setValue(opts.fontSize !== undefined ? String(opts.fontSize) : '')
         .onChange(async (v) => {
+          const trimmed = v.trim();
+          if (!trimmed) {
+            configManager.update({
+              terminalOptions: { ...configManager.get().terminalOptions, fontSize: undefined },
+            });
+            await configManager.save();
+            return;
+          }
+          const parsed = Number(trimmed);
+          if (!Number.isInteger(parsed) || parsed < 6 || parsed > 72) {
+            return;
+          }
           configManager.update({
-            terminalOptions: {
-              ...configManager.get().terminalOptions,
-              fontSize: parseInt(v, 10) || undefined,
-            },
+            terminalOptions: { ...configManager.get().terminalOptions, fontSize: parsed },
           });
           await configManager.save();
         }),
@@ -153,17 +162,26 @@ function renderTerminalOptions(
 
   new Setting(container)
     .setName('Line height')
-    .setDesc('Line height multiplier.')
+    .setDesc('Line height multiplier (0.8–3.0).')
     .addText((t) =>
       t
         .setPlaceholder('1.0')
         .setValue(opts.lineHeight !== undefined ? String(opts.lineHeight) : '')
         .onChange(async (v) => {
+          const trimmed = v.trim();
+          if (!trimmed) {
+            configManager.update({
+              terminalOptions: { ...configManager.get().terminalOptions, lineHeight: undefined },
+            });
+            await configManager.save();
+            return;
+          }
+          const parsed = parseFloat(trimmed);
+          if (!Number.isFinite(parsed) || parsed < 0.8 || parsed > 3.0) {
+            return;
+          }
           configManager.update({
-            terminalOptions: {
-              ...configManager.get().terminalOptions,
-              lineHeight: parseFloat(v) || undefined,
-            },
+            terminalOptions: { ...configManager.get().terminalOptions, lineHeight: parsed },
           });
           await configManager.save();
         }),
