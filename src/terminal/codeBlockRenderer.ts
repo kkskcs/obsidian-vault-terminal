@@ -1,0 +1,78 @@
+import { AnsiUp } from 'ansi_up';
+import { MarkdownPostProcessorContext } from 'obsidian';
+import { ConfigManager, PREDEFINED_PROFILES, ProfileTheme } from '../config/configManager';
+import { ANSI_PALETTE_KEYS, DEFAULT_PROFILE_NAME } from '../config/themeConstants';
+
+export function parseCodeBlockProfile(infoLine: string): string | undefined {
+  const match = infoLine.match(/profile=([^\s`]+)/);
+  return match ? match[1] : undefined;
+}
+
+export function renderAnsiToHtml(source: string): string {
+  const ansiUp = new AnsiUp();
+  ansiUp.use_classes = true;
+  ansiUp.escape_html = true;
+  return ansiUp.ansi_to_html(source);
+}
+
+const CSS_VAR_MAP: Record<string, string> = {
+  black: '--vt-ansi-black',
+  red: '--vt-ansi-red',
+  green: '--vt-ansi-green',
+  yellow: '--vt-ansi-yellow',
+  blue: '--vt-ansi-blue',
+  magenta: '--vt-ansi-magenta',
+  cyan: '--vt-ansi-cyan',
+  white: '--vt-ansi-white',
+  brightBlack: '--vt-ansi-bright-black',
+  brightRed: '--vt-ansi-bright-red',
+  brightGreen: '--vt-ansi-bright-green',
+  brightYellow: '--vt-ansi-bright-yellow',
+  brightBlue: '--vt-ansi-bright-blue',
+  brightMagenta: '--vt-ansi-bright-magenta',
+  brightCyan: '--vt-ansi-bright-cyan',
+  brightWhite: '--vt-ansi-bright-white',
+};
+
+export function buildThemeCssVars(theme: ProfileTheme): Record<string, string> {
+  const fallback = PREDEFINED_PROFILES.basic.theme;
+  const vars: Record<string, string> = {
+    '--vt-bg': theme.background ?? fallback.background ?? '#1e1e1e',
+    '--vt-fg': theme.foreground ?? fallback.foreground ?? '#d4d4d4',
+  };
+
+  for (const key of ANSI_PALETTE_KEYS) {
+    const cssVar = CSS_VAR_MAP[key];
+    if (cssVar) {
+      vars[cssVar] = theme[key] ?? fallback[key] ?? '#d4d4d4';
+    }
+  }
+
+  return vars;
+}
+
+export function renderVaultTerminalCodeBlock(
+  source: string,
+  el: HTMLElement,
+  ctx: MarkdownPostProcessorContext,
+  configManager: ConfigManager,
+): void {
+  const section = ctx.getSectionInfo(el);
+  const firstLine = section?.text.split('\n')[section.lineStart] ?? '';
+  const requestedProfile = parseCodeBlockProfile(firstLine);
+  const profileName = requestedProfile ?? configManager.get().defaultProfile ?? DEFAULT_PROFILE_NAME;
+  const cfg = configManager.get();
+  const profile =
+    cfg.profiles?.[profileName] ??
+    PREDEFINED_PROFILES[profileName] ??
+    PREDEFINED_PROFILES.basic;
+
+  const pre = el.createEl('pre', { cls: 'vault-terminal-codeblock' });
+  const vars = buildThemeCssVars(profile.theme);
+  for (const [k, v] of Object.entries(vars)) {
+    pre.style.setProperty(k, v);
+  }
+
+  const code = pre.createEl('code');
+  code.innerHTML = renderAnsiToHtml(source);
+}

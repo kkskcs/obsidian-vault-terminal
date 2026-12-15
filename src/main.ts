@@ -2,6 +2,7 @@ import { FileSystemAdapter, Platform, Plugin, WorkspaceLeaf } from 'obsidian';
 import * as path from 'path';
 import { ActionRegistry } from './actions/actionRegistry';
 import { ConfigManager } from './config/configManager';
+import { renderVaultTerminalCodeBlock } from './terminal/codeBlockRenderer';
 import { TERMINAL_VIEW_TYPE, TerminalView } from './terminal/terminal';
 import { registerCustomIcons } from './ui/iconRegistry';
 import { VaultTerminalSettingTab } from './ui/settingsTab';
@@ -56,6 +57,10 @@ export default class VaultTerminalPlugin extends Plugin {
 
     this.syncActionCommands();
     this.register(this.configManager.onChanged(() => this.syncActionCommands()));
+
+    this.registerMarkdownCodeBlockProcessor('vault-terminal', (source, el, ctx) => {
+      renderVaultTerminalCodeBlock(source, el, ctx, this.configManager);
+    });
   }
 
   private syncActionCommands(): void {
