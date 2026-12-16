@@ -28,6 +28,11 @@ export function openExternalUrl(url: string): void {
   require('electron').shell.openExternal(url);
 }
 
+export function openPathInSystem(filePath: string): Promise<string> {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  return require('electron').shell.openPath(filePath);
+}
+
 export function getFilePathFromDrop(file: File): string {
   try {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
