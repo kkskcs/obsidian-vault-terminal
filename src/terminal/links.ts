@@ -4,16 +4,9 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { ConfigManager } from '../config/configManager';
-import {
-  ANSI_PALETTE_KEYS,
-  DEFAULT_ANSI_COLORS,
-  DEFAULT_PROFILE_NAME,
-} from '../config/themeConstants';
 import { getTerminalCellSize, openPathInSystem } from '../utils/obsidianInternals';
 
 const WIKILINK_RE = /\[\[[^\]]+\]\]/g;
-
-const COLOR_CUBE_STEPS = [0, 95, 135, 175, 215, 255];
 
 interface MatchResult {
   raw: string;
@@ -109,68 +102,6 @@ export function findMatches(text: string): MatchResult[] {
   return results;
 }
 
-function getFallbackFg(configManager: ConfigManager): string {
-  const config = configManager.get();
-  const profileName = config.defaultProfile ?? DEFAULT_PROFILE_NAME;
-  return config.profiles?.[profileName]?.theme?.foreground ?? '#d4d4d4';
-}
-
-function toRgb(r: number, g: number, b: number): string {
-  return `rgb(${r},${g},${b})`;
-}
-
-function resolvePaletteColor(terminal: Terminal, configManager: ConfigManager, index: number): string {
-  if (index < 16) {
-    const key = ANSI_PALETTE_KEYS[index];
-    const terminalColor = terminal.options.theme?.[key];
-    if (terminalColor) return terminalColor;
-
-    const config = configManager.get();
-    const profileName = config.defaultProfile ?? DEFAULT_PROFILE_NAME;
-    const profileColor = config.profiles?.[profileName]?.theme?.[key];
-    return profileColor ?? DEFAULT_ANSI_COLORS[index];
-  }
-
-  if (index >= 16 && index < 232) {
-    const offset = index - 16;
-    const r = COLOR_CUBE_STEPS[Math.floor(offset / 36)];
-    const g = COLOR_CUBE_STEPS[Math.floor((offset % 36) / 6)];
-    const b = COLOR_CUBE_STEPS[offset % 6];
-    return toRgb(r, g, b);
-  }
-
-  if (index >= 232 && index < 256) {
-    const gray = 8 + (index - 232) * 10;
-    return toRgb(gray, gray, gray);
-  }
-
-  return terminal.options.theme?.foreground ?? getFallbackFg(configManager);
-}
-
-function resolveFgColor(terminal: Terminal, configManager: ConfigManager, bufferLineIndex: number, col: number): string {
-  const line = terminal.buffer.active.getLine(bufferLineIndex - 1);
-  if (!line) return getFallbackFg(configManager);
-
-  const cell = line.getCell(col - 1);
-  if (!cell) return getFallbackFg(configManager);
-
-  if (cell.isFgDefault()) return getFallbackFg(configManager);
-
-  if (cell.isFgRGB()) {
-    const n = cell.getFgColor();
-    const r = (n >> 16) & 0xff;
-    const g = (n >> 8) & 0xff;
-    const b = n & 0xff;
-    return toRgb(r, g, b);
-  }
-
-  if (cell.isFgPalette()) {
-    return resolvePaletteColor(terminal, configManager, cell.getFgColor());
-  }
-
-  return terminal.options.theme?.foreground ?? getFallbackFg(configManager);
-}
-
 class VaultLinkProvider implements ILinkProvider {
   private overlayEl: HTMLElement | null = null;
 
@@ -243,19 +174,17 @@ class VaultLinkProvider implements ILinkProvider {
     if (!screen) return;
 
     const { w, h } = getTerminalCellSize(this.terminal);
-    const color = resolveFgColor(this.terminal, this.configManager, bufferLineIndex, range.start.x);
     const viewportY = this.terminal.buffer.active.viewportY;
     const screenY = (range.start.y - 1 - viewportY) * h;
     const screenX = (range.start.x - 1) * w;
     const width = (range.end.x - range.start.x + 1) * w;
 
     const el = document.createElement('div');
-    el.className = 'xterm-hover vault-terminal-link-underline';
+    el.className = 'xterm-hover vault-terminal-link-hover';
     el.style.left = `${screenX}px`;
-    el.style.top = `${screenY + h - 2}px`;
+    el.style.top = `${screenY}px`;
     el.style.width = `${width}px`;
-    el.style.height = `${Math.max(1, Math.ceil(h / 12))}px`;
-    el.style.background = color;
+    el.style.height = `${h}px`;
     screen.appendChild(el);
     this.overlayEl = el;
   }

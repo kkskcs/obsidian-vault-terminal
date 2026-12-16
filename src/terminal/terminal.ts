@@ -5,6 +5,7 @@ import { WebLinksAddon } from '@xterm/addon-web-links';
 import { WebglAddon } from '@xterm/addon-webgl';
 import { Terminal } from '@xterm/xterm';
 import { ItemView, MarkdownView, Menu, Notice, Scope, setIcon, TFile, ViewStateResult, WorkspaceLeaf, getLanguage } from 'obsidian';
+import * as path from 'path';
 import { ConfigManager, flattenEnvVars, PREDEFINED_PROFILES } from '../config/configManager';
 import { DEFAULT_PROFILE_NAME } from '../config/themeConstants';
 import { checkRuntimeStatus } from '../terminal/pythonRuntime';
@@ -19,6 +20,7 @@ import {
   getFilePathFromDrop,
   getLeafTabHeaderEl,
   openExternalUrl,
+  updateLeafHeader,
 } from '../utils/obsidianInternals';
 import {
   ensureFontLoaded,
@@ -27,8 +29,10 @@ import {
 } from '../utils/fonts';
 import { registerLinkProvider } from './links';
 import { PtyManager } from './pty';
+import { detectShellCommand } from './pythonCandidates';
 import { serializeRecentTerminalLines, serializeTerminalSelection } from './serializeSelection';
 import { parseObsidianUriFilePath, shellEscape } from './shellEscape';
+import { resolveObsidianLinkColorRgb, WikilinkStreamHighlighter } from './wikilinkHighlighter';
 
 export const TERMINAL_VIEW_TYPE = 'vault-terminal';
 
@@ -57,6 +61,13 @@ export class TerminalView extends ItemView {
   private activityTimer: ReturnType<typeof setTimeout> | null = null;
   private lastInputAt = 0;
   private tabActivityState: 'idle' | 'busy' | 'unread' = 'idle';
+  private sessionCwd = '';
+  private sessionShell = '';
+  private dynamicTitle = '';
+  private tabDotEl: HTMLElement | null = null;
+  private tabPopoverEl: HTMLElement | null = null;
+  private tabHeaderCleanup: (() => void) | null = null;
+  private wikilinkHighlighter: WikilinkStreamHighlighter | null = null;
 
   constructor(
     leaf: WorkspaceLeaf,
@@ -111,6 +122,13 @@ export class TerminalView extends ItemView {
   }
 
   getDisplayText(): string {
+    if (this.dynamicTitle) {
+      const short = this.dynamicTitle.length > 28 ? `${this.dynamicTitle.slice(0, 27)}…` : this.dynamicTitle;
+      return `Terminal · ${short}`;
+    }
+    if (this.sessionCwd) {
+      return `Terminal · ${path.basename(this.sessionCwd)}`;
+    }
     return 'Vault Terminal';
   }
 
@@ -142,6 +160,11 @@ export class TerminalView extends ItemView {
       this.leaf.detach();
       return;
     }
+
+    this.sessionCwd = this.initialCwd || this.configManager.getVaultRoot();
+    this.sessionShell = detectShellCommand({ shellOverride: this.configManager.getShell() }).shell;
+    updateLeafHeader(this.leaf);
+    this.attachTabHeaderUI();
 
     const container = this.contentEl;
     container.empty();
@@ -189,6 +212,10 @@ export class TerminalView extends ItemView {
       }),
     );
     this.terminal.unicode.activeVersion = '11';
+    this.terminal.onTitleChange((title) => {
+      this.dynamicTitle = title.trim();
+      updateLeafHeader(this.leaf);
+    });
     this.terminal.open(xtermEl);
     xtermEl.style.background = resolvedBg;
     try {
@@ -294,10 +321,20 @@ export class TerminalView extends ItemView {
       return;
     }
 
+    this.wikilinkHighlighter = new WikilinkStreamHighlighter(
+      resolveObsidianLinkColorRgb(),
+      (out) => this.terminal?.write(out),
+    );
+    this.registerEvent(
+      this.app.workspace.on('css-change', () => {
+        this.wikilinkHighlighter?.setRgb(resolveObsidianLinkColorRgb());
+      }),
+    );
+
     let receivedData = false;
     pty.onData((data) => {
       receivedData = true;
-      this.terminal?.write(data);
+      this.wikilinkHighlighter?.write(data);
       this.markTerminalOutput(data);
     });
     pty.onExit(() => {
@@ -368,7 +405,10 @@ export class TerminalView extends ItemView {
 
   async onClose(): Promise<void> {
     if (this.activityTimer) clearTimeout(this.activityTimer);
+    this.wikilinkHighlighter?.dispose();
     this.setTabActivityState('idle');
+    this.tabHeaderCleanup?.();
+    this.hideTabPopover();
     if (this.scopeActive) {
       this.app.keymap.popScope(this.terminalScope);
       this.scopeActive = false;
@@ -388,8 +428,88 @@ export class TerminalView extends ItemView {
     this.terminal?.focus();
   }
 
+  private attachTabHeaderUI(): void {
+    this.tabHeaderCleanup?.();
+    const header = getLeafTabHeaderEl(this.leaf);
+    if (!header) return;
+
+    const inner = header.querySelector('.workspace-tab-header-inner') as HTMLElement | null;
+    if (inner) {
+      const dot = document.createElement('span');
+      dot.className = 'vault-terminal-tab-dot';
+      const titleEl = inner.querySelector('.workspace-tab-header-inner-title');
+      if (titleEl) {
+        inner.insertBefore(dot, titleEl);
+      } else {
+        inner.appendChild(dot);
+      }
+      this.tabDotEl = dot;
+    }
+
+    const onEnter = () => this.showTabPopover(header);
+    const onLeave = () => this.hideTabPopover();
+    header.addEventListener('mouseenter', onEnter);
+    header.addEventListener('mouseleave', onLeave);
+
+    this.tabHeaderCleanup = () => {
+      header.removeEventListener('mouseenter', onEnter);
+      header.removeEventListener('mouseleave', onLeave);
+      this.tabDotEl?.remove();
+      this.tabDotEl = null;
+      this.hideTabPopover();
+      this.tabHeaderCleanup = null;
+    };
+    this.setTabActivityState(this.tabActivityState);
+  }
+
+  private showTabPopover(anchor: HTMLElement): void {
+    this.hideTabPopover();
+    const popover = document.createElement('div');
+    popover.className = 'vault-terminal-tab-popover';
+
+    const statusLabel =
+      this.tabActivityState === 'busy'
+        ? 'Running'
+        : this.tabActivityState === 'unread'
+          ? 'Finished'
+          : 'Idle';
+    const addRow = (label: string, value: string, dotState?: 'busy' | 'unread' | 'idle') => {
+      const row = popover.createDiv({ cls: 'vault-terminal-tab-popover-row' });
+      row.createSpan({ text: label, cls: 'vault-terminal-tab-popover-label' });
+      const val = row.createSpan({ cls: 'vault-terminal-tab-popover-val' });
+      if (dotState) {
+        const dot = val.createSpan({ cls: 'vault-terminal-tab-dot' });
+        if (dotState === 'busy') dot.addClass('is-busy');
+        else if (dotState === 'unread') dot.addClass('is-unread');
+        else dot.addClass('is-idle');
+      }
+      val.appendText(value);
+    };
+
+    addRow('Status', statusLabel, this.tabActivityState);
+    if (this.dynamicTitle) addRow('Title', this.dynamicTitle);
+    addRow('Path', this.sessionCwd || this.configManager.getVaultRoot());
+    addRow('Shell', this.sessionShell || 'default');
+    addRow('Profile', this.activeProfileName);
+
+    document.body.appendChild(popover);
+    const rect = anchor.getBoundingClientRect();
+    const popRect = popover.getBoundingClientRect();
+    const left = Math.min(rect.left, window.innerWidth - popRect.width - 12);
+    popover.style.left = `${Math.max(8, left)}px`;
+    popover.style.top = `${rect.bottom + 6}px`;
+    this.tabPopoverEl = popover;
+  }
+
+  private hideTabPopover(): void {
+    this.tabPopoverEl?.remove();
+    this.tabPopoverEl = null;
+  }
+
   private setTabActivityState(state: 'idle' | 'busy' | 'unread'): void {
     this.tabActivityState = state;
+    this.tabDotEl?.toggleClass('is-busy', state === 'busy');
+    this.tabDotEl?.toggleClass('is-unread', state === 'unread');
     const header = getLeafTabHeaderEl(this.leaf);
     if (!header) return;
     header.toggleClass('is-vt-busy', state === 'busy');

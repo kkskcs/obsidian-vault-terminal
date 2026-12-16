@@ -297,11 +297,15 @@
   pointer-events: none !important;
 }
 
-/* Link underline overlay */
-.vault-terminal-link-underline {
+/* Link hover overlay */
+.vault-terminal-link-hover {
   position: absolute;
   pointer-events: none;
   z-index: 20;
+  border-radius: 3px;
+  background-color: color-mix(in srgb, var(--link-color-hover, var(--link-color)) 16%, transparent);
+  border-bottom: 1.5px solid var(--link-color-hover, var(--link-color));
+  box-sizing: border-box;
 }
 
 /* Env var formatting */
@@ -555,17 +559,80 @@ pre.vault-terminal-codeblock code {
 .vault-terminal-codeblock .ansi-bright-cyan-bg { background-color: var(--vt-ansi-bright-cyan); }
 .vault-terminal-codeblock .ansi-bright-white-bg { background-color: var(--vt-ansi-bright-white); }
 
-/* Tab activity indicator */
+/* Tab activity indicator & hover popover */
 @keyframes vt-tab-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.35; }
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(0.82);
+  }
 }
 
-.workspace-tab-header.is-vt-busy .workspace-tab-header-inner-icon {
-  color: var(--color-green, #22c55e);
+.vault-terminal-tab-dot {
+  display: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-right: 5px;
+}
+
+.vault-terminal-tab-dot.is-busy {
+  display: inline-block;
+  background-color: #22c55e;
+  box-shadow: 0 0 6px rgba(34, 197, 94, 0.7);
   animation: vt-tab-pulse 1.2s ease-in-out infinite;
 }
 
-.workspace-tab-header.is-vt-unread .workspace-tab-header-inner-icon {
-  color: var(--interactive-accent);
+.vault-terminal-tab-dot.is-unread {
+  display: inline-block;
+  background-color: #f59e0b;
+  box-shadow: 0 0 6px rgba(245, 158, 11, 0.65);
+}
+
+.vault-terminal-tab-dot.is-idle {
+  display: inline-block;
+  background-color: var(--text-faint);
+}
+
+.vault-terminal-tab-popover {
+  position: fixed;
+  z-index: 1000;
+  min-width: 220px;
+  max-width: 340px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--background-modifier-border);
+  background-color: var(--background-primary);
+  box-shadow: var(--shadow-s);
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.vault-terminal-tab-popover-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: var(--font-ui-smaller);
+}
+
+.vault-terminal-tab-popover-label {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.vault-terminal-tab-popover-val {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-normal);
+  font-family: var(--font-monospace);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
