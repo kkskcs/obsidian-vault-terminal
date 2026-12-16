@@ -1,12 +1,15 @@
 import { IBufferLine, IBufferRange, ILink, ILinkProvider, Terminal } from '@xterm/xterm';
 import { App } from 'obsidian';
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
 import { ConfigManager } from '../config/configManager';
 import {
   ANSI_PALETTE_KEYS,
   DEFAULT_ANSI_COLORS,
   DEFAULT_PROFILE_NAME,
 } from '../config/themeConstants';
-import { getTerminalCellSize } from '../utils/obsidianInternals';
+import { getTerminalCellSize, openPathInSystem } from '../utils/obsidianInternals';
 
 const WIKILINK_RE = /\[\[[^\]]+\]\]/g;
 
@@ -37,6 +40,62 @@ export function buildCharToCol(line: IBufferLine): number[] {
     col += width;
   }
   return charToCol;
+}
+
+export interface FilePathMatch {
+  raw: string;
+  start: number;
+  end: number;
+  resolvedPath: string;
+}
+
+const FILE_PATH_TOKEN_RE =
+  /(?:https?:\/\/|obsidian:\/\/)\S+|(?:~\/|\/|[A-Za-z]:\\)[^\s"'<>|]+|(?:\.\.?\/)?[\w.@+-]+(?:\/[\w.@+-]+)+(?::\d+(?::\d+)?)?|[\w.@-]+\.[A-Za-z0-9]{1,8}(?::\d+(?::\d+)?)?/g;
+
+export function findFilePathMatches(
+  text: string,
+  vaultRoot: string,
+  existsFn: (p: string) => boolean = fs.existsSync,
+  excludeRanges: Array<{ start: number; end: number }> = [],
+): FilePathMatch[] {
+  const results: FilePathMatch[] = [];
+  const re = new RegExp(FILE_PATH_TOKEN_RE.source, 'g');
+  let m: RegExpExecArray | null;
+
+  while ((m = re.exec(text)) !== null) {
+    const token = m[0];
+    if (token.startsWith('http://') || token.startsWith('https://') || token.startsWith('obsidian://')) {
+      continue;
+    }
+
+    const start = m.index;
+    let end = start + token.length;
+    if (excludeRanges.some((r) => start < r.end && end > r.start)) {
+      continue;
+    }
+
+    const cleaned = token.replace(/[.,;:)\]}'"]+$/, '');
+    if (!cleaned) continue;
+    end = start + cleaned.length;
+
+    const withoutLineCol = cleaned.replace(/:\d+(?::\d+)?$/, '');
+    if (!withoutLineCol) continue;
+
+    let resolvedPath: string;
+    if (withoutLineCol.startsWith('~/')) {
+      resolvedPath = path.join(os.homedir(), withoutLineCol.slice(2));
+    } else if (path.isAbsolute(withoutLineCol)) {
+      resolvedPath = withoutLineCol;
+    } else {
+      resolvedPath = path.resolve(vaultRoot, withoutLineCol);
+    }
+
+    if (existsFn(resolvedPath)) {
+      results.push({ raw: cleaned, start, end, resolvedPath });
+    }
+  }
+
+  return results;
 }
 
 export function findMatches(text: string): MatchResult[] {
@@ -134,8 +193,10 @@ class VaultLinkProvider implements ILinkProvider {
       i < charToCol.length ? charToCol[i] : (charToCol[charToCol.length - 1] ?? 0) + 1;
 
     const links: ILink[] = [];
+    const excludeRanges: Array<{ start: number; end: number }> = [];
 
     for (const match of findMatches(text)) {
+      excludeRanges.push({ start: match.start, end: match.end });
       const range: IBufferRange = {
         start: { x: toCol(match.start) + 1, y: bufferLineIndex },
         end: { x: toCol(match.end - 1) + 1, y: bufferLineIndex },
@@ -146,6 +207,26 @@ class VaultLinkProvider implements ILinkProvider {
         text: match.raw,
         decorations: { underline: false, pointerCursor: true },
         activate: (_e, _t) => this.app.workspace.openLinkText(linktext, '', false),
+        hover: () => this.showOverlay(range, bufferLineIndex),
+        leave: () => this.hideOverlay(),
+        dispose: () => this.hideOverlay(),
+      });
+    }
+
+    const vaultRoot = this.configManager.getVaultRoot();
+    for (const match of findFilePathMatches(text, vaultRoot, fs.existsSync, excludeRanges)) {
+      const range: IBufferRange = {
+        start: { x: toCol(match.start) + 1, y: bufferLineIndex },
+        end: { x: toCol(match.end - 1) + 1, y: bufferLineIndex },
+      };
+      const resolvedPath = match.resolvedPath;
+      links.push({
+        range,
+        text: match.raw,
+        decorations: { underline: false, pointerCursor: true },
+        activate: (_e, _t) => {
+          void openPathInSystem(resolvedPath);
+        },
         hover: () => this.showOverlay(range, bufferLineIndex),
         leave: () => this.hideOverlay(),
         dispose: () => this.hideOverlay(),

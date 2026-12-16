@@ -4,7 +4,7 @@ import { Unicode11Addon } from '@xterm/addon-unicode11';
 import { WebLinksAddon } from '@xterm/addon-web-links';
 import { WebglAddon } from '@xterm/addon-webgl';
 import { Terminal } from '@xterm/xterm';
-import { ItemView, MarkdownView, Menu, Notice, Scope, setIcon, TFile, WorkspaceLeaf, getLanguage } from 'obsidian';
+import { ItemView, MarkdownView, Menu, Notice, Scope, setIcon, TFile, ViewStateResult, WorkspaceLeaf, getLanguage } from 'obsidian';
 import { ConfigManager, flattenEnvVars, PREDEFINED_PROFILES } from '../config/configManager';
 import { DEFAULT_PROFILE_NAME } from '../config/themeConstants';
 import { checkRuntimeStatus } from '../terminal/pythonRuntime';
@@ -52,6 +52,7 @@ export class TerminalView extends ItemView {
   private configManager: ConfigManager;
   private activeProfileName = DEFAULT_PROFILE_NAME;
   private lastMarkdownFile: TFile | null = null;
+  private initialCwd: string | null = null;
 
   constructor(
     leaf: WorkspaceLeaf,
@@ -65,6 +66,7 @@ export class TerminalView extends ItemView {
     this.configManager = configManager;
 
     this.addAction('search', 'Search (Ctrl/Cmd+F)', () => this.toggleSearchBar());
+    this.addAction('eraser', 'Clear terminal', () => this.clearTerminal());
     this.addAction('file-plus-2', 'Capture terminal output to note', () => {
       void this.captureOutputToNote();
     });
@@ -110,6 +112,17 @@ export class TerminalView extends ItemView {
 
   getIcon(): string {
     return 'terminal';
+  }
+
+  async setState(state: { cwd?: string }, result: ViewStateResult): Promise<void> {
+    if (typeof state?.cwd === 'string' && state.cwd.trim()) {
+      this.initialCwd = state.cwd.trim();
+    }
+    await super.setState(state, result);
+  }
+
+  getState(): Record<string, unknown> {
+    return this.initialCwd ? { cwd: this.initialCwd } : {};
   }
 
   async onOpen(): Promise<void> {
@@ -255,6 +268,7 @@ export class TerminalView extends ItemView {
     try {
       pty = await this.ptyManager.spawn({
         vaultRoot,
+        cwd: this.initialCwd ?? undefined,
         pluginDir: this.pluginDir,
         env: flattenEnvVars(config.env),
         locale: config.locale,
@@ -494,6 +508,16 @@ export class TerminalView extends ItemView {
   private captureRecentLines(maxLines: number): string {
     if (!this.terminal) return '';
     return serializeRecentTerminalLines(this.terminal, maxLines);
+  }
+
+  clearTerminal(): void {
+    this.terminal?.clear();
+    this.terminal?.focus();
+  }
+
+  insertPath(vaultRelPath: string): void {
+    const escaped = shellEscape(vaultRelPath, { shell: this.configManager.getShell() });
+    this.sendToTerminal(escaped, { paste: true });
   }
 
   insertCurrentNotePath(): void {

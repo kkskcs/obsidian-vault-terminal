@@ -10,6 +10,7 @@ import {
 
 interface PtyOptions {
   vaultRoot: string;
+  cwd?: string;
   pluginDir: string;
   env?: Record<string, string>;
   locale?: LocaleSetting;
@@ -164,7 +165,7 @@ export class PtyManager {
     let helper: ChildProcessWithoutNullStreams | null = null;
     for (const candidate of candidates) {
       const proc = spawnProcess(candidate, [helperScript], {
-        cwd: vaultRoot,
+        cwd: options.cwd || vaultRoot,
         stdio: 'pipe',
         windowsHide: true,
         env: {
@@ -200,7 +201,7 @@ export class PtyManager {
       type: 'init',
       shell,
       args,
-      cwd: vaultRoot,
+      cwd: options.cwd || vaultRoot,
       cols,
       rows,
       env: {

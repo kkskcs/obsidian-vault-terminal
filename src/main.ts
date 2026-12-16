@@ -1,4 +1,4 @@
-import { FileSystemAdapter, Platform, Plugin, WorkspaceLeaf } from 'obsidian';
+import { FileSystemAdapter, Platform, Plugin, TFolder, WorkspaceLeaf } from 'obsidian';
 import * as path from 'path';
 import { ConfigManager } from './config/configManager';
 import { renderVaultTerminalCodeBlock } from './terminal/codeBlockRenderer';
@@ -75,6 +75,51 @@ export default class VaultTerminalPlugin extends Plugin {
       },
     });
 
+    this.addCommand({
+      id: 'clear-vault-terminal',
+      name: 'Clear terminal',
+      callback: () => this.getActiveView()?.clearTerminal(),
+    });
+
+    this.registerEvent(
+      this.app.workspace.on('file-menu', (menu, file) => {
+        const view = this.getActiveView();
+        if (view) {
+          menu.addItem((item) =>
+            item
+              .setTitle('Insert path to terminal')
+              .setIcon('file-symlink')
+              .onClick(() => view.insertPath(file.path)),
+          );
+        }
+        if (file instanceof TFolder) {
+          menu.addItem((item) =>
+            item
+              .setTitle('Open terminal here')
+              .setIcon('square-terminal')
+              .onClick(() => {
+                void this.activateView(path.join(this.configManager.getVaultRoot(), file.path));
+              }),
+          );
+        }
+      }),
+    );
+
+    this.registerEvent(
+      this.app.workspace.on('editor-menu', (menu, editor) => {
+        const selection = editor.getSelection();
+        const view = this.getActiveView();
+        if (selection && view) {
+          menu.addItem((item) =>
+            item
+              .setTitle('Send selection to terminal')
+              .setIcon('quote')
+              .onClick(() => view.sendToTerminal(selection, { paste: true })),
+          );
+        }
+      }),
+    );
+
     this.settingTab = new VaultTerminalSettingTab(this.app, this, this.configManager);
     this.addSettingTab(this.settingTab);
 
@@ -109,9 +154,13 @@ export default class VaultTerminalPlugin extends Plugin {
     this.settingTab.openRuntimeTab();
   }
 
-  private async activateView(): Promise<void> {
+  private async activateView(cwd?: string): Promise<void> {
     const leaf = await this.createLeafForOpenBehavior();
-    await leaf.setViewState({ type: TERMINAL_VIEW_TYPE, active: true });
+    await leaf.setViewState({
+      type: TERMINAL_VIEW_TYPE,
+      active: true,
+      state: cwd ? { cwd } : undefined,
+    });
     leaf.setPinned(this.configManager.get().openBehavior?.pinned ?? true);
     this.rememberTerminalLeaf(leaf);
     this.app.workspace.revealLeaf(leaf);
