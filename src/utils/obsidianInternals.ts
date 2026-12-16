@@ -66,6 +66,10 @@ export function getVaultNewLinkFormat(app: App): 'shortest' | 'relative' | 'abso
   return 'shortest';
 }
 
+export function getLeafTabHeaderEl(leaf: WorkspaceLeaf): HTMLElement | null {
+  return (leaf as unknown as { tabHeaderEl?: HTMLElement }).tabHeaderEl ?? null;
+}
+
 export function getTerminalCellSize(terminal: Terminal): { w: number; h: number } {
   const dims = (
     terminal as unknown as {

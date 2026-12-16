@@ -17,6 +17,7 @@ import {
 import {
   getEnabledInternalPlugin,
   getFilePathFromDrop,
+  getLeafTabHeaderEl,
   openExternalUrl,
 } from '../utils/obsidianInternals';
 import {
@@ -53,6 +54,9 @@ export class TerminalView extends ItemView {
   private activeProfileName = DEFAULT_PROFILE_NAME;
   private lastMarkdownFile: TFile | null = null;
   private initialCwd: string | null = null;
+  private activityTimer: ReturnType<typeof setTimeout> | null = null;
+  private lastInputAt = 0;
+  private tabActivityState: 'idle' | 'busy' | 'unread' = 'idle';
 
   constructor(
     leaf: WorkspaceLeaf,
@@ -245,11 +249,17 @@ export class TerminalView extends ItemView {
         if (leaf?.view instanceof MarkdownView && leaf.view.file) {
           this.lastMarkdownFile = leaf.view.file;
         }
+        if (leaf === this.leaf && this.tabActivityState === 'unread') {
+          this.setTabActivityState('idle');
+        }
       }),
     );
 
     if (this.terminal.textarea) {
       this.terminal.textarea.addEventListener('focus', () => {
+        if (this.tabActivityState === 'unread') {
+          this.setTabActivityState('idle');
+        }
         if (!this.scopeActive) {
           this.app.keymap.pushScope(this.terminalScope);
           this.scopeActive = true;
@@ -285,7 +295,11 @@ export class TerminalView extends ItemView {
     }
 
     let receivedData = false;
-    pty.onData((data) => { receivedData = true; this.terminal?.write(data); });
+    pty.onData((data) => {
+      receivedData = true;
+      this.terminal?.write(data);
+      this.markTerminalOutput(data);
+    });
     pty.onExit(() => {
       if (!receivedData) {
         new Notice('Vault Terminal: Terminal session ended unexpectedly.');
@@ -293,6 +307,10 @@ export class TerminalView extends ItemView {
       this.leaf.detach();
     });
     this.terminal.onData((data) => {
+      this.lastInputAt = Date.now();
+      if (this.tabActivityState === 'unread') {
+        this.setTabActivityState('idle');
+      }
       this.ptyManager.write(data);
     });
 
@@ -349,6 +367,8 @@ export class TerminalView extends ItemView {
   }
 
   async onClose(): Promise<void> {
+    if (this.activityTimer) clearTimeout(this.activityTimer);
+    this.setTabActivityState('idle');
     if (this.scopeActive) {
       this.app.keymap.popScope(this.terminalScope);
       this.scopeActive = false;
@@ -366,6 +386,28 @@ export class TerminalView extends ItemView {
       this.ptyManager.write(text);
     }
     this.terminal?.focus();
+  }
+
+  private setTabActivityState(state: 'idle' | 'busy' | 'unread'): void {
+    this.tabActivityState = state;
+    const header = getLeafTabHeaderEl(this.leaf);
+    if (!header) return;
+    header.toggleClass('is-vt-busy', state === 'busy');
+    header.toggleClass('is-vt-unread', state === 'unread');
+  }
+
+  private markTerminalOutput(data: string): void {
+    if (Date.now() - this.lastInputAt < 120 && data.length <= 8) {
+      return;
+    }
+    this.setTabActivityState('busy');
+    if (this.activityTimer) clearTimeout(this.activityTimer);
+    this.activityTimer = setTimeout(() => {
+      const isFocused =
+        this.app.workspace.getMostRecentLeaf() === this.leaf ||
+        (this.terminal?.textarea !== undefined && this.terminal.textarea === document.activeElement);
+      this.setTabActivityState(isFocused ? 'idle' : 'unread');
+    }, 1500);
   }
 
   private showRuntimeRequiredDialog(): void {

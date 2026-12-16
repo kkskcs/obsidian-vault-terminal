@@ -554,3 +554,18 @@ pre.vault-terminal-codeblock code {
 .vault-terminal-codeblock .ansi-bright-magenta-bg { background-color: var(--vt-ansi-bright-magenta); }
 .vault-terminal-codeblock .ansi-bright-cyan-bg { background-color: var(--vt-ansi-bright-cyan); }
 .vault-terminal-codeblock .ansi-bright-white-bg { background-color: var(--vt-ansi-bright-white); }
+
+/* Tab activity indicator */
+@keyframes vt-tab-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+.workspace-tab-header.is-vt-busy .workspace-tab-header-inner-icon {
+  color: var(--color-green, #22c55e);
+  animation: vt-tab-pulse 1.2s ease-in-out infinite;
+}
+
+.workspace-tab-header.is-vt-unread .workspace-tab-header-inner-icon {
+  color: var(--interactive-accent);
+}
