@@ -4,6 +4,7 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { fileURLToPath } from "url";
+import { createPythonHelpersPlugin } from "./python-helpers-plugin.mjs";
 
 const repoRoot = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
 const testsDir = path.join(repoRoot, "tests");
@@ -48,7 +49,7 @@ if (tsTests.length > 0) {
       platform: "node",
       format: "cjs",
       target: "node18",
-      plugins: [obsidianStubPlugin],
+      plugins: [obsidianStubPlugin, createPythonHelpersPlugin(path.join(repoRoot, "python"))],
       external: ["electron"],
       outExtension: { ".js": ".cjs" },
       logLevel: "silent",

@@ -306,7 +306,7 @@ export default class VaultTerminalPlugin extends Plugin {
   private getPluginDir(): string {
     const { adapter } = this.app.vault;
     if (adapter instanceof FileSystemAdapter) {
-      return path.join(adapter.getBasePath(), '.obsidian', 'plugins', this.manifest.id);
+      return path.join(adapter.getBasePath(), this.app.vault.configDir, 'plugins', this.manifest.id);
     }
     return this.manifest.dir ?? '';
   }
