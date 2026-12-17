@@ -1,5 +1,7 @@
 # Vault Terminal
 
+**English** | [한국어](./README.ko.md)
+
 An Obsidian-native embedded terminal that blurs the boundary between your notes and the CLI.
 
 [![Obsidian 0.15.4+](https://img.shields.io/badge/Obsidian-0.15.4%2B-7c3aed?logo=obsidian&logoColor=white)](https://obsidian.md)
@@ -147,7 +149,7 @@ This directory is an Obsidian Vault.
 ### Manual Installation
 
 1. Download `main.js`, `styles.css`, and `manifest.json` from the latest release (or build from source).
-2. Place them in `<YourVault>/.obsidian/plugins/vault-terminal/`.
+2. Place them in `<YourVault>/.obsidian/plugins/vault-terminal-for-ai/`.
 3. Reload Obsidian and enable **Vault Terminal** in **Settings > Community plugins**.
 
 ---
