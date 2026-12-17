@@ -21,7 +21,7 @@ export interface PresetDefinition {
 }
 
 export const PRESET_DEFINITIONS: Record<string, PresetDefinition> = {
-  basic: {
+  'vscode-dark': {
     theme: {
       background: '#1e1e1e',
       foreground: '#cccccc',

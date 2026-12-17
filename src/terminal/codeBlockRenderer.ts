@@ -79,7 +79,7 @@ export function buildThemeCssVars(
   theme: ProfileTheme,
   options?: CodeBlockStyleOptions,
 ): Record<string, string> {
-  const fallback = PREDEFINED_PROFILES.basic.theme;
+  const fallback = PREDEFINED_PROFILES[DEFAULT_PROFILE_NAME].theme;
   const vars: Record<string, string> = {
     '--vt-bg': options?.matchObsidianBackground
       ? 'var(--background-primary)'
@@ -121,7 +121,7 @@ export function renderVaultTerminalCodeBlock(
   const profile =
     cfg.profiles?.[profileName] ??
     PREDEFINED_PROFILES[profileName] ??
-    PREDEFINED_PROFILES.basic;
+    PREDEFINED_PROFILES[DEFAULT_PROFILE_NAME];
 
   const opts = cfg.terminalOptions ?? {};
   const fontFamily = formatTerminalFontFamily(opts.fontFamily, resolveObsidianMonospaceFont());

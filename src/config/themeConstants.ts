@@ -1,6 +1,6 @@
 import type { ProfileTheme } from './configManager';
 
-export const DEFAULT_PROFILE_NAME = 'basic';
+export const DEFAULT_PROFILE_NAME = 'vscode-dark';
 
 export const ANSI_PALETTE_KEYS: ReadonlyArray<keyof ProfileTheme> = [
   'black',

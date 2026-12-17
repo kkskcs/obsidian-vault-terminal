@@ -1,0 +1,22 @@
+{
+  "EdenEast/nightfox.nvim": "MIT",
+  "altercation/solarized": "MIT",
+  "atom/atom": "MIT",
+  "ayu-theme/ayu-colors": "MIT",
+  "catppuccin/catppuccin": "MIT",
+  "chriskempson/tomorrow-theme": "MIT",
+  "dracula/dracula-theme": "MIT",
+  "drcmda/poimandres-theme": "MIT",
+  "enkia/tokyo-night-vscode-theme": "MIT",
+  "jan-warchol/selenized": "MIT",
+  "microsoft/vscode": "MIT",
+  "morhetz/gruvbox": "MIT",
+  "nordtheme/nord": "MIT",
+  "primer/github-vscode-theme": "MIT",
+  "rebelot/kanagawa.nvim": "MIT",
+  "rose-pine/rose-pine-theme": "MIT",
+  "sainnhe/everforest": "MIT",
+  "sdras/night-owl-vscode-theme": "MIT",
+  "sindresorhus/hyper-snazzy": "MIT",
+  "wesbos/Cobalt2-VSCode": "MIT"
+}

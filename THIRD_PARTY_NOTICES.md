@@ -48,7 +48,7 @@ The built-in color presets use the color values of well-known open-source termin
 <!-- presets:start -->
 | Preset id | Scheme | Original project | License |
 | --- | --- | --- | --- |
-| `basic` | Dark+ | [microsoft/vscode](https://github.com/microsoft/vscode) | MIT |
+| `vscode-dark` | Dark+ | [microsoft/vscode](https://github.com/microsoft/vscode) | MIT |
 | `ayu-mirage` | Ayu Mirage | [ayu-theme/ayu-colors](https://github.com/ayu-theme/ayu-colors) | MIT |
 | `catppuccin-mocha` | Catppuccin Mocha | [catppuccin/catppuccin](https://github.com/catppuccin/catppuccin) | MIT |
 | `catppuccin-macchiato` | Catppuccin Macchiato | [catppuccin/catppuccin](https://github.com/catppuccin/catppuccin) | MIT |
