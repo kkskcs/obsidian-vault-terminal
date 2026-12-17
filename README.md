@@ -219,3 +219,12 @@ npm run pack      # Package release zip
 ## License
 
 [MIT](./LICENSE)
+
+## Credits & Licenses
+
+Vault Terminal is built on open-source software. Full attribution and license texts are in [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
+
+- **Terminal UI**: [xterm.js](https://github.com/xtermjs/xterm.js) and its add-ons (MIT)
+- **ANSI rendering / device ID**: [ansi_up](https://github.com/drudru/ansi_up), [node-machine-id](https://github.com/automation-stack/node-machine-id) (MIT)
+- **Windows PTY**: [pywinpty](https://pypi.org/project/pywinpty/) (MIT, installed separately)
+- **Fonts**: not bundled. Downloaded on request from [Nerd Fonts](https://github.com/ryanoasis/nerd-fonts) and [Google Fonts](https://github.com/google/fonts), each under its own license.

@@ -82,6 +82,7 @@ const context = await esbuild.context({
 	treeShaking: true,
 	outfile: path.join(distDir, "main.js"),
 	minify: prod,
+	legalComments: "eof",
 	plugins: [patchXtermWebglFontPlugin, createPythonHelpersPlugin(path.resolve("python"))],
 });
 
