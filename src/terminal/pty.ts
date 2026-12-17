@@ -1,6 +1,8 @@
 import { ChildProcessWithoutNullStreams, spawn as spawnProcess } from 'child_process';
+import * as fs from 'fs';
 import * as path from 'path';
 import { StringDecoder } from 'string_decoder';
+import pythonHelpers from 'virtual:python-helpers';
 import { LocaleSetting } from '../config/configManager';
 import {
   buildLocaleEnv,
@@ -141,6 +143,24 @@ class PythonPtyProcess implements PtyProcess {
   }
 }
 
+/** Materializes bundled Python PTY helper files into the plugin directory when installed via release assets. */
+function ensurePythonHelpers(pluginDir: string): string {
+  const pythonDir = path.join(pluginDir, 'python');
+  for (const [relPath, content] of Object.entries(pythonHelpers)) {
+    const dest = path.join(pythonDir, ...relPath.split('/'));
+    if (fs.existsSync(dest)) {
+      try {
+        if (fs.readFileSync(dest, 'utf8') === content) continue;
+      } catch {
+        // Re-write if unreadable
+      }
+    }
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.writeFileSync(dest, content, 'utf8');
+  }
+  return path.join(pythonDir, 'pty_helper.py');
+}
+
 export class PtyManager {
   private pty: PtyProcess | null = null;
 
@@ -159,7 +179,7 @@ export class PtyManager {
     const { shell, args } = detectShellCommand({ shellOverride });
     const localeEnv = buildLocaleEnv(locale, appLocale);
 
-    const helperScript = path.join(pluginDir, 'python', 'pty_helper.py');
+    const helperScript = ensurePythonHelpers(pluginDir);
     const candidates = resolvePythonCandidates({ pythonPath });
 
     let helper: ChildProcessWithoutNullStreams | null = null;

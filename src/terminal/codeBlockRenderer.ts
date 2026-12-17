@@ -176,7 +176,8 @@ export function renderVaultTerminalCodeBlock(
       code.style.lineHeight = 'inherit';
       code.style.whiteSpace = 'pre';
       code.style.padding = '0';
-      code.innerHTML = renderAnsiToHtml(source);
+      const parsed = new DOMParser().parseFromString(renderAnsiToHtml(source), 'text/html');
+      code.replaceChildren(...Array.from(parsed.body.childNodes));
       toggleBtn.empty();
       setIcon(toggleBtn, 'align-left');
       setTooltip(toggleBtn, 'Plain text view');
