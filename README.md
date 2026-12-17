@@ -12,6 +12,20 @@ An Obsidian-native embedded terminal that blurs the boundary between your notes 
 
 ---
 
+## Why This Exists
+
+**I built Vault Terminal for myself.** I wanted a daily driver inside my own vault rather than switching back and forth between Obsidian and an external terminal window.
+
+When it comes to using AI with Obsidian, **my conviction is that running each AI CLI harness directly in a real terminal—and tightly connecting that terminal to your notes—beats any custom chat or agent UI built inside a plugin.**
+
+Dedicated CLI tools like Claude Code, Codex, Gemini CLI, and Antigravity CLI evolve every week with better tool use, context handling, and model support. Instead of trying to chase them inside a separate plugin interface, Vault Terminal lets you run the exact harness you already trust, and focuses purely on the bridge between your vault and the shell:
+
+- **Push context in**: Send the active note's path, selection, or full content straight to the terminal.
+- **Bring results back**: Capture terminal output into your notes with colors and layout intact.
+- **Jump straight to notes**: Turn `[[wikilinks]]` printed by your AI agent into clickable links that open directly in Obsidian.
+
+---
+
 ## Features
 
 - **Native Obsidian Integration** — No extra toolbar clutter. Actions live cleanly in Obsidian's view header and `⋮` pane menu, with live tab status dots, dynamic titles (`Terminal · <folder>`), and a hover details card.
