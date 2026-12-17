@@ -1,5 +1,6 @@
 import { App, Modal, Notice, setIcon, Setting } from 'obsidian';
 import { ConfigManager, normalizeEnvEntry } from '../config/configManager';
+import { DEFAULT_PROFILE_NAME } from '../config/themeConstants';
 
 export class EnvPopupModal extends Modal {
   constructor(
@@ -54,7 +55,9 @@ export class ProfilePopupModal extends Modal {
     app: App,
     private readonly configManager: ConfigManager,
     private readonly activeProfile: string,
-    private readonly onSelect: (profileName: string) => void,
+    private readonly followsDefault: boolean,
+    /** `null` means: follow the default profile from settings. */
+    private readonly onSelect: (profileName: string | null) => void,
   ) {
     super(app);
   }
@@ -64,8 +67,22 @@ export class ProfilePopupModal extends Modal {
     contentEl.empty();
     contentEl.createEl('h2', { text: 'Switch Profile' });
 
-    const profiles = this.configManager.get().profiles ?? {};
+    const config = this.configManager.get();
+    const profiles = config.profiles ?? {};
     const list = contentEl.createDiv({ cls: 'vault-terminal-popup-list' });
+
+    const defaultName = config.defaultProfile ?? DEFAULT_PROFILE_NAME;
+    const followItem = list.createDiv({ cls: 'vault-terminal-popup-item is-clickable' });
+    followItem
+      .createDiv({ cls: 'vault-terminal-popup-profile-left' })
+      .createSpan({ text: `Follow default (${defaultName})`, cls: 'vault-terminal-popup-item-title' });
+    if (this.followsDefault) {
+      followItem.createSpan({ text: 'Active', cls: 'vault-terminal-profile-default-chip' });
+    }
+    followItem.addEventListener('click', () => {
+      this.close();
+      this.onSelect(null);
+    });
 
     for (const [name, profile] of Object.entries(profiles)) {
       const item = list.createDiv({ cls: 'vault-terminal-popup-item is-clickable' });
@@ -75,7 +92,7 @@ export class ProfilePopupModal extends Modal {
       swatch.style.borderColor = profile.theme.foreground ?? '#d4d4d4';
       left.createSpan({ text: name, cls: 'vault-terminal-popup-item-title' });
 
-      if (name === this.activeProfile) {
+      if (name === this.activeProfile && !this.followsDefault) {
         item.createSpan({ text: 'Active', cls: 'vault-terminal-profile-default-chip' });
       }
 

@@ -2,7 +2,7 @@
   "id": "obsidian-vault-terminal",
   "name": "Vault Terminal",
   "version": "0.0.1",
-  "minAppVersion": "0.15.0",
+  "minAppVersion": "0.15.4",
   "description": "Embedded terminal with action buttons and path-to-link conversion for your Vault.",
   "author": "kkskcs",
   "authorUrl": "https://github.com/kkskcs",

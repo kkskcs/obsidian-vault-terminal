@@ -2,7 +2,7 @@
 
 An Obsidian-native embedded terminal that blurs the boundary between your notes and the CLI.
 
-[![Obsidian 0.15.0+](https://img.shields.io/badge/Obsidian-0.15.0%2B-7c3aed?logo=obsidian&logoColor=white)](https://obsidian.md)
+[![Obsidian 0.15.4+](https://img.shields.io/badge/Obsidian-0.15.4%2B-7c3aed?logo=obsidian&logoColor=white)](https://obsidian.md)
 [![Platform](https://img.shields.io/badge/Desktop-macOS%20%7C%20Linux%20%7C%20Windows-2563eb)](#runtime-setup)
 [![License: MIT](https://img.shields.io/badge/License-MIT-16a34a)](./LICENSE)
 
@@ -76,7 +76,8 @@ The second half of the recording above shows this flow.
 
 1. Open **Settings > Vault Terminal > General** to pick **System / Obsidian default** or download a bundled monospace / Nerd Font (JetBrains Mono NF, Fira Code NF, CaskaydiaCove NF, MesloLGS NF, Hack NF, IBM Plex Mono, Nanum Gothic Coding) with one click.
 2. Open **Settings > Vault Terminal > Profile** to choose from 37 presets, customize ANSI 16 colors, or toggle **Match Obsidian background**.
-3. Switch profiles on the fly from the pane's `⋮` menu → **Switch profile**.
+3. Switch the profile of a single tab with the **Switch profile** (palette) icon in the view header. The choice is saved with the tab, and you can return to **Follow default** at any time. Tabs without their own choice follow **Default profile** in the settings.
+4. Move the current terminal into its own window with the **Move this terminal to a new window** icon in the view header. The shell session keeps running.
 
 ---
 
@@ -120,8 +121,8 @@ This directory is an Obsidian Vault.
 | `Send selected text to terminal` | Paste the active editor selection into the terminal |
 | `Send current note content to terminal` | Paste the active note's full content into the terminal |
 | `Capture terminal output to note` | Append selected lines or recent output as a `vault-terminal` codeblock |
-| `Clear terminal` | Clear the terminal screen (`eraser` icon) |
-| `Cmd/Ctrl + F` (inside terminal) | Toggle in-terminal search bar |
+| `Clear terminal` | Clear the terminal screen (`⋮` menu, or `Cmd/Ctrl + Shift + K` inside the terminal) |
+| `Cmd/Ctrl + F` (inside terminal) | Toggle in-terminal search bar (also in the `⋮` menu) |
 
 ---
 
