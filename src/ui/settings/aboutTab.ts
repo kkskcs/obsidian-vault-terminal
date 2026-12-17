@@ -1,6 +1,6 @@
 import { Setting } from 'obsidian';
 import type VaultTerminalPlugin from '../../main';
-import { AUTHOR_NAME, REPOSITORY_URL } from '../links';
+import { AUTHOR_NAME, REPOSITORY_URL, THIRD_PARTY_NOTICES_URL } from '../links';
 import { renderExternalLink } from './shared';
 
 export function renderAboutTab(container: HTMLElement, plugin: VaultTerminalPlugin): void {
@@ -15,6 +15,7 @@ export function renderAboutTab(container: HTMLElement, plugin: VaultTerminalPlug
   new Setting(container).setName('Author').setDesc(AUTHOR_NAME);
 
   renderExternalLink(container, 'GitHub repository', REPOSITORY_URL);
+  renderExternalLink(container, 'Open-source licenses', THIRD_PARTY_NOTICES_URL);
 
   new Setting(container).setName('License').setDesc('MIT');
 }
