@@ -18,7 +18,7 @@ An Obsidian-native embedded terminal that blurs the boundary between your notes 
 - **Note → Terminal** — Insert the current note path (shell-escaped), selected text, or full note content via view header icons, Command Palette, right-click context menus (`file-menu` / `editor-menu`), or drag & drop.
 - **Terminal → Note (`vault-terminal` Codeblocks)** — Capture a drag-selected region or recent lines into your active note with exact ANSI colors and indentation preserved. Toggle any captured block between **Original Terminal View** and **Clean Plain Text View** with one click.
 - **Clickable `[[Wikilinks]]` & File Paths** — `[[wikilink]]` outputs are highlighted live using your Obsidian theme's `--link-color` / `--link-color-hover` and open directly in Obsidian; existing local file paths open in your OS default app.
-- **Fonts & Themes** — 1-click downloadable Nerd Fonts & monospace fonts, 36 built-in color profiles, and `Match Obsidian background` sync.
+- **Fonts & Themes** — 1-click downloadable Nerd Fonts & monospace fonts, 37 built-in color profiles, and `Match Obsidian background` sync.
 - **Sync-Friendly Cross-Platform Runtime** — Python PTY backend for macOS, Linux, and Windows (`pywinpty`), with per-device Python paths (`machineId`) and per-OS shell overrides.
 
 ---
@@ -75,7 +75,7 @@ The second half of the recording above shows this flow.
 ### 5. Customize Fonts, Themes & Profiles
 
 1. Open **Settings > Vault Terminal > General** to pick **System / Obsidian default** or download a bundled monospace / Nerd Font (JetBrains Mono NF, Fira Code NF, CaskaydiaCove NF, MesloLGS NF, Hack NF, IBM Plex Mono, Nanum Gothic Coding) with one click.
-2. Open **Settings > Vault Terminal > Profile** to choose from 36 presets, customize ANSI 16 colors, or toggle **Match Obsidian background**.
+2. Open **Settings > Vault Terminal > Profile** to choose from 37 presets, customize ANSI 16 colors, or toggle **Match Obsidian background**.
 3. Switch profiles on the fly from the pane's `⋮` menu → **Switch profile**.
 
 ---
@@ -228,3 +228,4 @@ Vault Terminal is built on open-source software. Full attribution and license te
 - **ANSI rendering / device ID**: [ansi_up](https://github.com/drudru/ansi_up), [node-machine-id](https://github.com/automation-stack/node-machine-id) (MIT)
 - **Windows PTY**: [pywinpty](https://pypi.org/project/pywinpty/) (MIT, installed separately)
 - **Fonts**: not bundled. Downloaded on request from [Nerd Fonts](https://github.com/ryanoasis/nerd-fonts) and [Google Fonts](https://github.com/google/fonts), each under its own license.
+- **Color presets**: values from the MIT-licensed [iTerm2-Color-Schemes](https://github.com/mbadolato/iTerm2-Color-Schemes) collection, credited per theme (Dracula, Nord, Catppuccin, Gruvbox, Solarized, Tokyo Night, and more) in [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md#terminal-color-presets).
