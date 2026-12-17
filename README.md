@@ -113,8 +113,8 @@ If your agent isn't listed, check its docs for the instruction file name. Create
 This directory is an Obsidian Vault.
 
 ## Note & File References
-- When referencing vault notes, always use Obsidian wikilinks with the shortest note name, for example `[[Note Name]]`, `[[Note Name#Heading]]` or `[[Note Name|Alias]]`.
-- For other files, print clean paths relative to the vault root.
+- When referencing files inside the vault (notes, diagrams, PDFs, images), always use Obsidian wikilinks with the shortest note name, for example `[[Note Name]]`, `[[Note Name#Heading]]` or `[[Note Name|Alias]]`.
+- For files outside the vault, print clean file paths.
 
 ## Editing Rules
 - Do not modify anything inside `.obsidian/` unless explicitly asked.
