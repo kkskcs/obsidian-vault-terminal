@@ -72,6 +72,8 @@ export class TerminalView extends ItemView {
     return cfg.defaultProfile ?? DEFAULT_PROFILE_NAME;
   }
   private lastMarkdownFile: TFile | null = null;
+  private lastMarkdownView: MarkdownView | null = null;
+  private moveWindowActionEl: HTMLElement;
   private initialCwd: string | null = null;
   private activityTimer: ReturnType<typeof setTimeout> | null = null;
   private lastInputAt = 0;
@@ -95,7 +97,7 @@ export class TerminalView extends ItemView {
     this.terminalScope = new Scope();
     this.configManager = configManager;
 
-    this.addAction('external-link', 'Move this terminal to a new window', () => {
+    this.moveWindowActionEl = this.addAction('external-link', 'Move this terminal to a new window', () => {
       this.moveToNewWindow();
     });
     this.addAction('palette', 'Switch profile', () => this.showProfilePopup());
@@ -301,15 +303,23 @@ export class TerminalView extends ItemView {
     const initialMd = this.app.workspace.getActiveViewOfType(MarkdownView);
     if (initialMd?.file) {
       this.lastMarkdownFile = initialMd.file;
+      this.lastMarkdownView = initialMd;
     }
     this.registerEvent(
       this.app.workspace.on('active-leaf-change', (leaf) => {
         if (leaf?.view instanceof MarkdownView && leaf.view.file) {
           this.lastMarkdownFile = leaf.view.file;
+          this.lastMarkdownView = leaf.view;
         }
         if (leaf === this.leaf && this.tabActivityState === 'unread') {
           this.setTabActivityState('idle');
         }
+      }),
+    );
+    this.updateMoveWindowAction();
+    this.registerEvent(
+      this.app.workspace.on('layout-change', () => {
+        this.updateMoveWindowAction();
       }),
     );
 
@@ -733,6 +743,9 @@ export class TerminalView extends ItemView {
     if (active?.file) {
       return { view: active, file: active.file };
     }
+    if (this.lastMarkdownView?.containerEl?.isConnected && this.lastMarkdownView.file) {
+      return { view: this.lastMarkdownView, file: this.lastMarkdownView.file };
+    }
     if (this.lastMarkdownFile) {
       const mdLeaves = this.app.workspace.getLeavesOfType('markdown');
       const matching = mdLeaves.find(
@@ -775,9 +788,32 @@ export class TerminalView extends ItemView {
     this.sendToTerminal(escaped, { paste: true });
   }
 
+  private getMarkdownSelection(view: MarkdownView): string {
+    const editorSelection = view.editor?.getSelection();
+    if (editorSelection) return editorSelection;
+    const domSelection = view.containerEl.ownerDocument.getSelection();
+    if (
+      domSelection &&
+      !domSelection.isCollapsed &&
+      domSelection.anchorNode &&
+      view.contentEl.contains(domSelection.anchorNode)
+    ) {
+      return domSelection.toString();
+    }
+    return '';
+  }
+
   sendSelectionToTerminal(): void {
     const { view } = this.getTargetMarkdownViewAndFile();
-    const selection = view?.editor?.getSelection();
+    let selection = view ? this.getMarkdownSelection(view) : '';
+    if (!selection) {
+      for (const leaf of this.app.workspace.getLeavesOfType('markdown')) {
+        if (leaf.view instanceof MarkdownView) {
+          selection = this.getMarkdownSelection(leaf.view);
+          if (selection) break;
+        }
+      }
+    }
     if (!selection) {
       new Notice('No selected text.');
       return;
@@ -822,9 +858,21 @@ export class TerminalView extends ItemView {
     ).open();
   }
 
+  private updateMoveWindowAction(): void {
+    const inPopout = this.viewDocument() !== document;
+    this.moveWindowActionEl.toggleClass('is-disabled', inPopout);
+    this.moveWindowActionEl.setAttribute('aria-disabled', inPopout ? 'true' : 'false');
+    this.moveWindowActionEl.setAttribute(
+      'aria-label',
+      inPopout ? 'Already in a separate window' : 'Move this terminal to a new window',
+    );
+  }
+
   private moveToNewWindow(): void {
+    if (this.viewDocument() !== document) return;
     try {
       this.app.workspace.moveLeafToPopout(this.leaf);
+      this.updateMoveWindowAction();
     } catch (error) {
       console.error('Failed to move terminal to a new window', error);
       new Notice('Vault Terminal: Failed to move terminal to a new window.');

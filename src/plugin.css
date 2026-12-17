@@ -36,6 +36,12 @@
   height: 15px;
 }
 
+.view-action.is-disabled {
+  opacity: 0.35;
+  pointer-events: none;
+  cursor: default;
+}
+
 .vault-terminal-xterm {
   flex: 1;
   overflow: hidden;
