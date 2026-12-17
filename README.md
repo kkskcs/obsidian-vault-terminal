@@ -85,21 +85,21 @@ The second half of the recording above shows this flow.
 
 AI coding agents only cite notes as `[[wikilinks]]` if you tell them to. Add the instruction below to the instruction file your agent loads automatically when you launch it from the vault root, once. The file name depends on the agent:
 
-| Agent | File in the vault root |
-| --- | --- |
-| Most agents (Codex, Antigravity CLI `agy`, Cursor, GitHub Copilot, Windsurf, Aider, and others that follow the shared convention) | `AGENTS.md` |
-| Claude Code | `CLAUDE.md` |
-| Cline / Roo Code | `.clinerules` |
+| Agent                                                                                                                             | File in the vault root |
+| --------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| Most agents (Codex, Antigravity CLI `agy`, Cursor, GitHub Copilot, Windsurf, Aider, and others that follow the shared convention) | `AGENTS.md`            |
+| Claude Code                                                                                                                       | `CLAUDE.md`            |
+| Cline / Roo Code                                                                                                                  | `.clinerules`          |
 
-If your agent isn't listed, check its docs for the instruction file name. Create the file in the vault root if it doesn't exist yet, and paste this in:
+If your agent isn't listed, check its docs for the instruction file name. Create the file in the vault root if it doesn't exist yet, and paste this in. The **Copy for AGENTS.md** button in **Settings > Vault Terminal > General** copies the same text, adapted to your vault's **New link format** (Obsidian **Settings > Files and links**).
 
 ```markdown
-# AGENTS.md
+# Vault Instructions
 
 This directory is an Obsidian Vault.
 
 ## Note & File References
-- When referencing vault notes, always use Obsidian wikilinks, for example `[[Note Name]]`, `[[Note Name#Heading]]` or `[[Note Name|Alias]]`.
+- When referencing vault notes, always use Obsidian wikilinks with the shortest note name, for example `[[Note Name]]`, `[[Note Name#Heading]]` or `[[Note Name|Alias]]`.
 - For other files, print clean paths relative to the vault root.
 
 ## Editing Rules
@@ -108,7 +108,7 @@ This directory is an Obsidian Vault.
 - Keep note edits minimal and focused on the requested change.
 ```
 
-> The first bullet is the one that matters. The rest are optional safety rules. If your vault's **New link format** (Obsidian **Settings > Files and links**) is *relative* or *absolute*, use **Settings > Vault Terminal > General > Copy for AGENTS.md** to get the matching wording.
+> The first bullet is the one that matters. The rest are optional safety rules.
 
 ---
 

@@ -1,0 +1,30 @@
+export type WikilinkFormat = 'shortest' | 'relative' | 'absolute';
+
+const LINK_EXAMPLE: Record<WikilinkFormat, { base: string; how: string }> = {
+  shortest: { base: 'Note Name', how: 'the shortest note name' },
+  relative: { base: 'path/to/Note Name', how: 'relative paths' },
+  absolute: { base: 'folder/Note Name', how: 'vault-root paths' },
+};
+
+/**
+ * Instruction block for the agent instruction file in the vault root (AGENTS.md, CLAUDE.md, ...).
+ * Keep in sync with the snippet in README.md ("AI Agent Setup").
+ */
+export function buildAgentGuide(format: WikilinkFormat): string {
+  const { base, how } = LINK_EXAMPLE[format];
+  return [
+    '# Vault Instructions',
+    '',
+    'This directory is an Obsidian Vault.',
+    '',
+    '## Note & File References',
+    `- When referencing vault notes, always use Obsidian wikilinks with ${how}, for example \`[[${base}]]\`, \`[[${base}#Heading]]\` or \`[[${base}|Alias]]\`.`,
+    '- For other files, print clean paths relative to the vault root.',
+    '',
+    '## Editing Rules',
+    '- Do not modify anything inside `.obsidian/` unless explicitly asked.',
+    '- Preserve existing frontmatter, tags, and `[[wikilinks]]` when editing notes.',
+    '- Keep note edits minimal and focused on the requested change.',
+    '',
+  ].join('\n');
+}
