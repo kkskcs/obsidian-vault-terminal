@@ -2,7 +2,7 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 
-const pluginId = "vault-terminal";
+const pluginId = "vault-terminal-for-ai";
 const repoRoot = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
 const distDir = path.join(repoRoot, "dist");
 const requiredEntries = ["main.js", "styles.css", "manifest.json", "python"];
