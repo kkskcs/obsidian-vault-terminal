@@ -29,8 +29,8 @@ An Obsidian-native embedded terminal that blurs the boundary between your notes 
 
 This is the flow in the demo above: ask an agent to search your vault, then jump straight to the notes it cites.
 
-1. Open **Settings > Vault Terminal > General** and click **Copy for AGENTS.md** under **AI Wikilink Guide** (formatted for your vault's *New link format*).
-2. Paste it into your vault's `AGENTS.md` or `CLAUDE.md` once.
+1. Add the wikilink instruction to your vault's `AGENTS.md` / `CLAUDE.md` once. See [AI Agent Setup](#ai-agent-setup-agentsmd) for a ready-to-paste snippet.
+2. *(Optional)* If your vault uses a *relative* or *absolute* **New link format**, click **Copy for AGENTS.md** under **Settings > Vault Terminal > General > AI Wikilink Guide** to get matching wording.
 3. Run your agent in Vault Terminal and ask it to search or summarize notes.
 4. Every note it cites as a wikilink lights up in your Obsidian link color. Click one to open the note, or click a regular file path (for example `out/chart.png` or `src/main.ts:42`) to open it in your OS default app.
 
@@ -80,6 +80,37 @@ The second half of the recording above shows this flow.
 
 ---
 
+## AI Agent Setup (AGENTS.md)
+
+AI coding agents only cite notes as `[[wikilinks]]` if you tell them to. Add the instruction below to the instruction file your agent loads automatically when you launch it from the vault root, once. The file name depends on the agent:
+
+| Agent | File in the vault root |
+| --- | --- |
+| Most agents (Codex, Antigravity CLI `agy`, Cursor, GitHub Copilot, Windsurf, Aider, and others that follow the shared convention) | `AGENTS.md` |
+| Claude Code | `CLAUDE.md` |
+| Cline / Roo Code | `.clinerules` |
+
+If your agent isn't listed, check its docs for the instruction file name. Create the file in the vault root if it doesn't exist yet, and paste this in:
+
+```markdown
+# AGENTS.md
+
+This directory is an Obsidian Vault.
+
+## Note & File References
+- When referencing vault notes, always use Obsidian wikilinks, for example `[[Note Name]]`, `[[Note Name#Heading]]` or `[[Note Name|Alias]]`.
+- For other files, print clean paths relative to the vault root.
+
+## Editing Rules
+- Do not modify anything inside `.obsidian/` unless explicitly asked.
+- Preserve existing frontmatter, tags, and `[[wikilinks]]` when editing notes.
+- Keep note edits minimal and focused on the requested change.
+```
+
+> The first bullet is the one that matters. The rest are optional safety rules. If your vault's **New link format** (Obsidian **Settings > Files and links**) is *relative* or *absolute*, use **Settings > Vault Terminal > General > Copy for AGENTS.md** to get the matching wording.
+
+---
+
 ## Commands & Shortcuts
 
 | Command / Shortcut | Description |
@@ -122,32 +153,54 @@ Python is resolved in this order:
 
 ### macOS
 
-Install Python 3, then reopen Obsidian:
+Run these commands in the **Terminal** app (not inside Obsidian).
 
-```sh
-xcode-select --install
-# or
-brew install python
-```
+1. Check whether Python 3 is already installed:
+   ```sh
+   python3 --version
+   ```
+2. If it is missing, install it:
+   ```sh
+   xcode-select --install
+   # or
+   brew install python
+   ```
+3. Reopen Obsidian.
 
 ### Linux
 
-Install Python 3 with your distribution package manager, then reopen Obsidian:
+Run these commands in your system **terminal** (not inside Obsidian).
 
-```sh
-sudo apt install python3   # Debian / Ubuntu
-sudo dnf install python3   # Fedora
-sudo pacman -S python      # Arch
-```
+1. Check whether Python 3 is already installed:
+   ```sh
+   python3 --version
+   ```
+2. If it is missing, install it with your distribution's package manager:
+   ```sh
+   sudo apt install python3   # Debian / Ubuntu
+   sudo dnf install python3   # Fedora
+   sudo pacman -S python      # Arch
+   ```
+3. Reopen Obsidian.
 
 ### Windows
 
-Install Python 3 and `pywinpty`, then reopen Obsidian:
+Run these commands in **PowerShell** (not inside Obsidian).
 
-```powershell
-winget install Python.PythonInstallManager
-python3 -m pip install pywinpty
-```
+1. Check whether Python 3 is already installed:
+   ```powershell
+   python3 --version
+   ```
+2. If it is missing, install it, then reopen PowerShell:
+   ```powershell
+   winget install Python.PythonInstallManager
+   ```
+   *(If you install from [python.org](https://www.python.org/downloads/windows/) instead, check **Add python.exe to PATH** in the installer.)*
+3. Install `pywinpty`:
+   ```powershell
+   python3 -m pip install pywinpty
+   ```
+4. Reopen Obsidian.
 
 If you have a legacy Python install (3.13 or earlier) that only provides `py`, set **Python path** to `py` in **Settings > Vault Terminal > Runtime**.
 
