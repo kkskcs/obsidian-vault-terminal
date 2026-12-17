@@ -147,7 +147,7 @@ This directory is an Obsidian Vault.
 ### Manual Installation
 
 1. Download `main.js`, `styles.css`, and `manifest.json` from the latest release (or build from source).
-2. Place them in `<YourVault>/.obsidian/plugins/obsidian-vault-terminal/`.
+2. Place them in `<YourVault>/.obsidian/plugins/vault-terminal/`.
 3. Reload Obsidian and enable **Vault Terminal** in **Settings > Community plugins**.
 
 ---
