@@ -5,6 +5,7 @@ import {
   PREDEFINED_PROFILES,
   ProfileTheme,
 } from '../../config/configManager';
+import { PRESET_DEFINITIONS } from '../../config/presets';
 import {
   ANSI_COLOR_LABELS,
   ANSI_PALETTE_KEYS,
@@ -39,10 +40,16 @@ export function renderProfileTab(
   const presetOptions: Record<string, string> = {};
   for (const n of presetKeys) presetOptions[n] = n;
 
+  const describePreset = (id: string): string => {
+    const source = PRESET_DEFINITIONS[id]?.source;
+    const base = 'Copy a built-in preset as a new profile.';
+    return source ? `${base} Colors: ${source.scheme} (${source.project}, ${source.license}).` : base;
+  };
+
   let selectedPreset = presetKeys[0] ?? '';
   const addProfileSetting = new Setting(container)
     .setName('Add profile')
-    .setDesc('Copy a built-in preset as a new profile.');
+    .setDesc(describePreset(selectedPreset));
 
   const initTheme = PREDEFINED_PROFILES[selectedPreset]?.theme ?? ({} as ProfileTheme);
   const presetBgFgEl = addProfileSetting.controlEl.appendChild(buildBgFgSwatch(initTheme));
@@ -58,6 +65,7 @@ export function renderProfileTab(
     dd.addOptions(presetOptions);
     dd.setValue(selectedPreset).onChange((v) => {
       selectedPreset = v;
+      addProfileSetting.setDesc(describePreset(v));
       const t = PREDEFINED_PROFILES[v]?.theme;
       if (t) {
         presetBgFgEl.style.background = t.background ?? '#1e1e1e';
