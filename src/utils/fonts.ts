@@ -145,7 +145,20 @@ export const DOWNLOADABLE_FONTS: readonly DownloadableFontDef[] = [
   },
 ];
 
-const loadedFontIds = new Set<string>();
+// Fonts are registered per document: a popout window has its own FontFaceSet.
+const loadedFontIds = new Map<Document, Set<string>>();
+
+function loadedIdsFor(doc: Document): Set<string> {
+  for (const known of Array.from(loadedFontIds.keys())) {
+    if (!known.defaultView) loadedFontIds.delete(known);
+  }
+  let ids = loadedFontIds.get(doc);
+  if (!ids) {
+    ids = new Set<string>();
+    loadedFontIds.set(doc, ids);
+  }
+  return ids;
+}
 
 export function getFontsDir(pluginDir: string): string {
   return path.join(pluginDir, 'fonts');
@@ -191,28 +204,31 @@ export async function downloadFont(
 }
 
 export async function removeDownloadedFont(pluginDir: string, fontId: string): Promise<void> {
-  loadedFontIds.delete(fontId);
+  for (const ids of loadedFontIds.values()) ids.delete(fontId);
   await fs.promises.rm(getFontDir(pluginDir, fontId), { recursive: true, force: true });
 }
 
 export async function ensureFontLoaded(
   pluginDir: string,
   fontFamily: string | undefined,
+  doc: Document = document,
 ): Promise<boolean> {
-  if (!fontFamily || typeof FontFace === 'undefined' || typeof document === 'undefined') {
+  const win = doc.defaultView;
+  if (!fontFamily || !win || typeof win.FontFace === 'undefined') {
     return false;
   }
   const font = findDownloadableFontByFamily(fontFamily);
   if (!font || !isFontDownloaded(pluginDir, font)) {
     return false;
   }
-  if (loadedFontIds.has(font.id)) {
+  const loadedIds = loadedIdsFor(doc);
+  if (loadedIds.has(font.id)) {
     return true;
   }
 
   const dir = getFontDir(pluginDir, font.id);
   const existingFaces = Array.from(
-    document.fonts as unknown as Iterable<{
+    doc.fonts as unknown as Iterable<{
       family: string;
       weight: string;
       status: string;
@@ -227,15 +243,15 @@ export async function ensureFontLoaded(
     );
     if (alreadyLoaded) continue;
     const buf = await fs.promises.readFile(path.join(dir, file.filename));
-    const face = new FontFace(font.fontFamily, new Uint8Array(buf), {
+    const face = new win.FontFace(font.fontFamily, new Uint8Array(buf), {
       weight: file.weight,
       style: 'normal',
     });
     const loaded = await face.load();
-    (document.fonts as unknown as { add(f: FontFace): void }).add(loaded);
+    (doc.fonts as unknown as { add(f: FontFace): void }).add(loaded);
   }
-  loadedFontIds.add(font.id);
-  await document.fonts.ready;
+  loadedIds.add(font.id);
+  await doc.fonts.ready;
   return true;
 }
 

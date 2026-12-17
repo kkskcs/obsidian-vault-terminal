@@ -4,7 +4,7 @@ import { Unicode11Addon } from '@xterm/addon-unicode11';
 import { WebLinksAddon } from '@xterm/addon-web-links';
 import { WebglAddon } from '@xterm/addon-webgl';
 import { Terminal } from '@xterm/xterm';
-import { ItemView, MarkdownView, Menu, Notice, Scope, setIcon, TFile, ViewStateResult, WorkspaceLeaf, getLanguage } from 'obsidian';
+import { ItemView, MarkdownView, Menu, Notice, Platform, Scope, setIcon, TFile, ViewStateResult, WorkspaceLeaf, getLanguage } from 'obsidian';
 import * as path from 'path';
 import { ConfigManager, flattenEnvVars, PREDEFINED_PROFILES } from '../config/configManager';
 import { DEFAULT_PROFILE_NAME } from '../config/themeConstants';
@@ -55,7 +55,16 @@ export class TerminalView extends ItemView {
   private resizeObserver: ResizeObserver | null = null;
   private resizeTimer: ReturnType<typeof setTimeout> | null = null;
   private configManager: ConfigManager;
-  private activeProfileName = DEFAULT_PROFILE_NAME;
+  /** Profile chosen explicitly for this tab. `null` means: follow the default profile. */
+  private profileOverride: string | null = null;
+
+  /** The profile this tab uses: its own choice if it still exists, otherwise the default profile. */
+  private get activeProfileName(): string {
+    const cfg = this.configManager.get();
+    const own = this.profileOverride;
+    if (own && (cfg.profiles?.[own] || PREDEFINED_PROFILES[own])) return own;
+    return cfg.defaultProfile ?? DEFAULT_PROFILE_NAME;
+  }
   private lastMarkdownFile: TFile | null = null;
   private initialCwd: string | null = null;
   private activityTimer: ReturnType<typeof setTimeout> | null = null;
@@ -80,8 +89,10 @@ export class TerminalView extends ItemView {
     this.terminalScope = new Scope();
     this.configManager = configManager;
 
-    this.addAction('search', 'Search (Ctrl/Cmd+F)', () => this.toggleSearchBar());
-    this.addAction('eraser', 'Clear terminal', () => this.clearTerminal());
+    this.addAction('external-link', 'Move this terminal to a new window', () => {
+      this.moveToNewWindow();
+    });
+    this.addAction('palette', 'Switch profile', () => this.showProfilePopup());
     this.addAction('file-plus-2', 'Capture terminal output to note', () => {
       void this.captureOutputToNote();
     });
@@ -93,25 +104,26 @@ export class TerminalView extends ItemView {
   }
 
   onPaneMenu(menu: Menu, source: string): void {
+    const mod = Platform.isMacOS ? '⌘' : 'Ctrl+';
+    const shift = Platform.isMacOS ? '⇧' : 'Shift+';
     menu.addItem((item) =>
       item
-        .setTitle(`Switch profile (${this.activeProfileName})`)
-        .setIcon('palette')
-        .onClick(() => this.showProfilePopup()),
+        .setTitle(`Search (${mod}F)`)
+        .setIcon('search')
+        .onClick(() => this.toggleSearchBar()),
     );
+    menu.addItem((item) =>
+      item
+        .setTitle(`Clear terminal (${mod}${shift}K)`)
+        .setIcon('eraser')
+        .onClick(() => this.clearTerminal()),
+    );
+    menu.addSeparator();
     menu.addItem((item) =>
       item
         .setTitle('Environment variables')
         .setIcon('key-round')
         .onClick(() => this.showEnvPopup()),
-    );
-    menu.addItem((item) =>
-      item
-        .setTitle('Open new terminal window')
-        .setIcon('external-link')
-        .onClick(() => {
-          void this.openNewWindow();
-        }),
     );
     menu.addSeparator();
     super.onPaneMenu(menu, source);
@@ -136,15 +148,23 @@ export class TerminalView extends ItemView {
     return 'terminal';
   }
 
-  async setState(state: { cwd?: string }, result: ViewStateResult): Promise<void> {
+  async setState(state: { cwd?: string; profile?: string }, result: ViewStateResult): Promise<void> {
     if (typeof state?.cwd === 'string' && state.cwd.trim()) {
       this.initialCwd = state.cwd.trim();
+    }
+    if (typeof state?.profile === 'string' && state.profile) {
+      this.profileOverride = state.profile;
+      if (this.terminal) this.applyProfileTheme(this.activeProfileName);
     }
     await super.setState(state, result);
   }
 
+  /** Stored in the workspace layout with this tab, so it disappears when the tab is closed. */
   getState(): Record<string, unknown> {
-    return this.initialCwd ? { cwd: this.initialCwd } : {};
+    const state: Record<string, unknown> = {};
+    if (this.initialCwd) state.cwd = this.initialCwd;
+    if (this.profileOverride) state.profile = this.profileOverride;
+    return state;
   }
 
   async onOpen(): Promise<void> {
@@ -179,11 +199,10 @@ export class TerminalView extends ItemView {
     this.searchAddon = new SearchAddon();
     const unicode11 = new Unicode11Addon();
     const opts = this.configManager.get().terminalOptions ?? {};
-    await ensureFontLoaded(this.pluginDir, opts.fontFamily);
+    await ensureFontLoaded(this.pluginDir, opts.fontFamily, this.viewDocument());
     const initConfig = this.configManager.get();
-    this.activeProfileName = initConfig.defaultProfile ?? DEFAULT_PROFILE_NAME;
     const profile = initConfig.profiles?.[this.activeProfileName] ?? PREDEFINED_PROFILES[this.activeProfileName];
-    const obsidianBg = getComputedStyle(document.body).getPropertyValue('--background-primary').trim();
+    const obsidianBg = this.obsidianBackground();
     const resolvedBg = profile?.matchObsidianBackground
       ? (obsidianBg || '#1e1e1e')
       : (profile?.theme?.background ?? '#1e1e1e');
@@ -238,7 +257,7 @@ export class TerminalView extends ItemView {
         if (!this.terminal) return;
         const cfg = this.configManager.get();
         const o = cfg.terminalOptions ?? {};
-        await ensureFontLoaded(this.pluginDir, o.fontFamily);
+        await ensureFontLoaded(this.pluginDir, o.fontFamily, this.viewDocument());
         const p =
           cfg.profiles?.[this.activeProfileName] ??
           cfg.profiles?.[cfg.defaultProfile ?? DEFAULT_PROFILE_NAME];
@@ -249,7 +268,7 @@ export class TerminalView extends ItemView {
         this.terminal.options.scrollback = o.scrollback || 1000;
         if (p) {
           const bg = p.matchObsidianBackground
-            ? (getComputedStyle(document.body).getPropertyValue('--background-primary').trim() || '#1e1e1e')
+            ? (this.obsidianBackground() || '#1e1e1e')
             : (p.theme.background ?? '#1e1e1e');
           this.terminal.options.theme = { ...p.theme, background: bg };
           xtermEl.style.background = bg;
@@ -264,6 +283,11 @@ export class TerminalView extends ItemView {
     this.terminalScope.register(['Mod'], 'f', (e) => {
       e.preventDefault();
       this.toggleSearchBar();
+      return false;
+    });
+    this.terminalScope.register(['Mod', 'Shift'], 'k', (e) => {
+      e.preventDefault();
+      this.clearTerminal();
       return false;
     });
 
@@ -309,7 +333,7 @@ export class TerminalView extends ItemView {
         pluginDir: this.pluginDir,
         env: flattenEnvVars(config.env),
         locale: config.locale,
-        appLocale: getLanguage(),
+        appLocale: typeof getLanguage === 'function' ? getLanguage() : 'en',
         pythonPath: runtimeStatus.pythonPath ?? machineRuntime.pythonPath,
         shell: this.configManager.getShell(),
         cols: this.terminal.cols,
@@ -390,11 +414,27 @@ export class TerminalView extends ItemView {
       if (paths) this.terminal?.paste(paths);
       this.terminal?.focus();
     };
-    document.addEventListener('dragover', onDocDragOver, true);
-    document.addEventListener('drop', onDocDrop, true);
+    const dragDocs = new Set<Document>();
+    const attachDragDocument = (doc: Document) => {
+      if (dragDocs.has(doc)) return;
+      dragDocs.add(doc);
+      doc.addEventListener('dragover', onDocDragOver, true);
+      doc.addEventListener('drop', onDocDrop, true);
+    };
+    attachDragDocument(document);
+    attachDragDocument(this.viewDocument());
+    this.registerEvent(
+      this.app.workspace.on('window-open', (_workspaceWindow, win) => {
+        attachDragDocument(win.document);
+        void this.refreshFontsForDocument(win.document);
+      }),
+    );
     this.register(() => {
-      document.removeEventListener('dragover', onDocDragOver, true);
-      document.removeEventListener('drop', onDocDrop, true);
+      for (const doc of dragDocs) {
+        doc.removeEventListener('dragover', onDocDragOver, true);
+        doc.removeEventListener('drop', onDocDrop, true);
+      }
+      dragDocs.clear();
     });
 
     this.resizeObserver = new ResizeObserver(() => {
@@ -435,7 +475,7 @@ export class TerminalView extends ItemView {
 
     const inner = header.querySelector('.workspace-tab-header-inner') as HTMLElement | null;
     if (inner) {
-      const dot = document.createElement('span');
+      const dot = inner.ownerDocument.createElement('span');
       dot.className = 'vault-terminal-tab-dot';
       const titleEl = inner.querySelector('.workspace-tab-header-inner-title');
       if (titleEl) {
@@ -464,7 +504,8 @@ export class TerminalView extends ItemView {
 
   private showTabPopover(anchor: HTMLElement): void {
     this.hideTabPopover();
-    const popover = document.createElement('div');
+    const doc = anchor.ownerDocument;
+    const popover = doc.createElement('div');
     popover.className = 'vault-terminal-tab-popover';
 
     const statusLabel =
@@ -492,10 +533,11 @@ export class TerminalView extends ItemView {
     addRow('Shell', this.sessionShell || 'default');
     addRow('Profile', this.activeProfileName);
 
-    document.body.appendChild(popover);
+    doc.body.appendChild(popover);
     const rect = anchor.getBoundingClientRect();
     const popRect = popover.getBoundingClientRect();
-    const left = Math.min(rect.left, window.innerWidth - popRect.width - 12);
+    const viewportWidth = doc.defaultView?.innerWidth ?? window.innerWidth;
+    const left = Math.min(rect.left, viewportWidth - popRect.width - 12);
     popover.style.left = `${Math.max(8, left)}px`;
     popover.style.top = `${rect.bottom + 6}px`;
     this.tabPopoverEl = popover;
@@ -525,7 +567,7 @@ export class TerminalView extends ItemView {
     this.activityTimer = setTimeout(() => {
       const isFocused =
         this.app.workspace.getMostRecentLeaf() === this.leaf ||
-        (this.terminal?.textarea !== undefined && this.terminal.textarea === document.activeElement);
+        (this.terminal?.textarea !== undefined && this.terminal.textarea === this.viewDocument().activeElement);
       this.setTabActivityState(isFocused ? 'idle' : 'unread');
     }, 1500);
   }
@@ -537,8 +579,29 @@ export class TerminalView extends ItemView {
   private scheduleFitAndResizePty(): void {
     if (this.resizeTimer) clearTimeout(this.resizeTimer);
     this.resizeTimer = setTimeout(() => {
-      requestAnimationFrame(() => this.fitAndResizePty());
+      (this.viewDocument().defaultView ?? window).requestAnimationFrame(() => this.fitAndResizePty());
     }, 50);
+  }
+
+  /** The document this view currently lives in (main window or a popout window). */
+  private viewDocument(): Document {
+    return this.containerEl.ownerDocument;
+  }
+
+  private obsidianBackground(): string {
+    const doc = this.viewDocument();
+    const view = doc.defaultView ?? window;
+    return view.getComputedStyle(doc.body).getPropertyValue('--background-primary').trim();
+  }
+
+  /** Popout windows have their own FontFaceSet, so downloaded fonts must be registered there too. */
+  private async refreshFontsForDocument(doc: Document): Promise<void> {
+    const family = this.configManager.get().terminalOptions?.fontFamily;
+    const loaded = await ensureFontLoaded(this.pluginDir, family, doc);
+    if (!loaded || !this.terminal || this.viewDocument() !== doc) return;
+    this.webglAddon?.clearTextureAtlas?.();
+    this.terminal.clearTextureAtlas?.();
+    this.scheduleFitAndResizePty();
   }
 
   private fitAndResizePty(): void {
@@ -637,7 +700,7 @@ export class TerminalView extends ItemView {
     if (!profile) return;
 
     const bg = profile.matchObsidianBackground
-      ? (getComputedStyle(document.body).getPropertyValue('--background-primary').trim() || '#1e1e1e')
+      ? (this.obsidianBackground() || '#1e1e1e')
       : (profile.theme.background ?? '#1e1e1e');
     this.terminal.options.theme = { ...profile.theme, background: bg };
     this.xtermEl.style.background = bg;
@@ -726,20 +789,25 @@ export class TerminalView extends ItemView {
   }
 
   private showProfilePopup(): void {
-    new ProfilePopupModal(this.app, this.configManager, this.activeProfileName, (name) => {
-      this.activeProfileName = name;
-      this.applyProfileTheme(name);
-    }).open();
+    new ProfilePopupModal(
+      this.app,
+      this.configManager,
+      this.activeProfileName,
+      this.profileOverride === null,
+      (name) => {
+        this.profileOverride = name;
+        this.applyProfileTheme(this.activeProfileName);
+        this.app.workspace.requestSaveLayout();
+      },
+    ).open();
   }
 
-  private async openNewWindow(): Promise<void> {
+  private moveToNewWindow(): void {
     try {
-      const leaf = this.app.workspace.openPopoutLeaf();
-      await leaf.setViewState({ type: TERMINAL_VIEW_TYPE, active: true });
-      this.app.workspace.revealLeaf(leaf);
+      this.app.workspace.moveLeafToPopout(this.leaf);
     } catch (error) {
-      console.error('Failed to open terminal in new window', error);
-      new Notice('Vault Terminal: Failed to open new window.');
+      console.error('Failed to move terminal to a new window', error);
+      new Notice('Vault Terminal: Failed to move terminal to a new window.');
     }
   }
 
