@@ -6,6 +6,7 @@ import {
   normalizeEnvEntry,
   OpenLocation,
 } from '../../config/configManager';
+import { buildAgentGuide } from '../../utils/agentGuide';
 import {
   DOWNLOADABLE_FONTS,
   downloadFont,
@@ -389,15 +390,6 @@ function renderEnvSection(
   );
 }
 
-function buildWikilinkGuide(format: 'shortest' | 'relative' | 'absolute'): string {
-  if (format === 'relative') {
-    return 'When referencing vault notes, output Obsidian wikilinks using relative paths: [[path/to/Note Name]].';
-  }
-  if (format === 'absolute') {
-    return 'When referencing vault notes, output Obsidian wikilinks using vault-root paths: [[folder/Note Name]].';
-  }
-  return 'When referencing vault notes, output Obsidian wikilinks using the shortest note name: [[Note Name]].';
-}
 
 function renderAddToNoteSection(
   container: HTMLElement,
@@ -437,11 +429,13 @@ function renderAddToNoteSection(
   const linkFormat = getVaultNewLinkFormat(app);
   new Setting(container)
     .setName('AI Wikilink Guide')
-    .setDesc(`Copy a wikilink instruction (${linkFormat} format) for AGENTS.md or CLAUDE.md.`)
+    .setDesc(
+      `Copy ready-to-paste instructions (${linkFormat} link format) for your vault's AGENTS.md, CLAUDE.md, or similar file.`,
+    )
     .addButton((b) =>
       b.setButtonText('Copy for AGENTS.md').onClick(() => {
-        void navigator.clipboard.writeText(buildWikilinkGuide(linkFormat));
-        new Notice('Copied wikilink guide to clipboard.');
+        void navigator.clipboard.writeText(buildAgentGuide(linkFormat));
+        new Notice('Copied agent instructions to clipboard.');
       }),
     );
 }
