@@ -11,3 +11,6 @@ package-lock.json
 
 # IDE
 .idea/
+
+# Python
+__pycache__/
