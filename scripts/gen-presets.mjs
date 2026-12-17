@@ -9,7 +9,7 @@ const RAW = "https://raw.githubusercontent.com/mbadolato/iTerm2-Color-Schemes/ma
 
 // id, upstream scheme name (windowsterminal/<name>.json), upstream project (credit).
 const SOURCED = [
-	["basic", "Dark+", "microsoft/vscode"],
+	["vscode-dark", "Dark+", "microsoft/vscode"],
 	["ayu-mirage", "Ayu Mirage", "ayu-theme/ayu-colors"],
 	["catppuccin-mocha", "Catppuccin Mocha", "catppuccin/catppuccin"],
 	["catppuccin-macchiato", "Catppuccin Macchiato", "catppuccin/catppuccin"],
@@ -117,20 +117,24 @@ const LICENSE_OVERRIDES = {
 	"chriskempson/tomorrow-theme": "MIT", // LICENSE.md: "released under the MIT License"
 };
 
-const licenseCache = new Map();
+// Licenses verified once and cached in scripts/preset-licenses.json (the unauthenticated
+// GitHub API allows only 60 requests per hour). Delete an entry to look it up again.
+const LICENSE_CACHE_PATH = path.resolve("scripts/preset-licenses.json");
+const licenseCache = fs.existsSync(LICENSE_CACHE_PATH)
+	? new Map(Object.entries(JSON.parse(fs.readFileSync(LICENSE_CACHE_PATH, "utf8"))))
+	: new Map();
+
 async function licenseOf(repo) {
 	if (LICENSE_OVERRIDES[repo]) return LICENSE_OVERRIDES[repo];
 	if (licenseCache.has(repo)) return licenseCache.get(repo);
-	let spdx = "see upstream";
-	try {
-		const data = await getJson(`https://api.github.com/repos/${repo}/license`);
-		const id = data?.license?.spdx_id;
-		if (id && id !== "NOASSERTION") spdx = id;
-	} catch {
-		// keep fallback
+	const data = await getJson(`https://api.github.com/repos/${repo}/license`);
+	const id = data?.license?.spdx_id;
+	if (!id || id === "NOASSERTION") {
+		throw new Error(`Cannot determine license of ${repo}; verify manually and add it to LICENSE_OVERRIDES.`);
 	}
-	licenseCache.set(repo, spdx);
-	return spdx;
+	licenseCache.set(repo, id);
+	fs.writeFileSync(LICENSE_CACHE_PATH, JSON.stringify(Object.fromEntries([...licenseCache].sort()), null, 2) + "\n");
+	return id;
 }
 
 const out = {};

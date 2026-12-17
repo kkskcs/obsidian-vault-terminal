@@ -25,7 +25,7 @@ export function renderProfileTab(
 
   new Setting(container)
     .setName('Default profile')
-    .setDesc('Profile applied when opening a new terminal.')
+    .setDesc('Used by every terminal that has no profile of its own. Tabs where you picked a profile keep theirs.')
     .addDropdown((dd) => {
       for (const name of profileNames) dd.addOption(name, name);
       dd.setValue(config.defaultProfile ?? DEFAULT_PROFILE_NAME).onChange(async (v) => {
@@ -36,7 +36,9 @@ export function renderProfileTab(
     });
 
   const existingNames = new Set(profileNames);
-  const presetKeys = Object.keys(PREDEFINED_PROFILES);
+  const presetKeys = Object.keys(PREDEFINED_PROFILES).sort((a, b) =>
+    a.localeCompare(b, 'en', { sensitivity: 'base' }),
+  );
   const presetOptions: Record<string, string> = {};
   for (const n of presetKeys) presetOptions[n] = n;
 
@@ -46,7 +48,7 @@ export function renderProfileTab(
     return source ? `${base} Colors: ${source.scheme} (${source.project}, ${source.license}).` : base;
   };
 
-  let selectedPreset = presetKeys[0] ?? '';
+  let selectedPreset = presetKeys.includes(DEFAULT_PROFILE_NAME) ? DEFAULT_PROFILE_NAME : (presetKeys[0] ?? '');
   const addProfileSetting = new Setting(container)
     .setName('Add profile')
     .setDesc(describePreset(selectedPreset));

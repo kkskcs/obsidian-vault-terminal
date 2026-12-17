@@ -41,7 +41,7 @@
 - **로케일 설정**: `locale` (`system` / `app` / 명시적 로케일). `system`일 때 macOS(`darwin`)에서만 `LC_CTYPE=UTF-8` 주입, Linux/Windows에서는 강제 주입하지 않음
 
 #### 2.1.3 테마/스타일 및 열기 동작
-- **기본 프로필**: `basic` (Obsidian 배경색 동기화 `matchObsidianBackground` 옵션 지원)
+- **기본 프로필**: `vscode-dark` (Obsidian 배경색 동기화 `matchObsidianBackground` 옵션 지원)
 - **폰트**:
   - 미지정 시 Obsidian `--font-monospace` CSS 변수 자동 적용
   - 설정에서 대표 무료 모노스페이스 폰트(Nerd Fonts, IBM Plex Mono, Nanum Gothic Coding 등) 선택 시 `<pluginDir>/fonts/`에 다운로드·캐시 후 `FontFace` API로 즉시 로드
@@ -483,7 +483,7 @@ Obsidian 설정 탭에서 플러그인 전체 설정을 GUI로 관리. `data.jso
 - **환경변수**: 내장 변수(`VAULT_ROOT`, `OBSIDIAN_PLUGIN_DIR`) 확인 및 사용자 정의 키-값-설명 관리
 
 #### Profile 탭
-- **기본 프로필**: 드롭다운으로 선택 (기본값: `basic`)
+- **기본 프로필**: 드롭다운으로 선택 (기본값: `vscode-dark`)
 - **프로필 관리**: 프리셋 기반 추가 / 순서 변경 / 이름 변경 / 삭제 / 초기화 / `matchObsidianBackground` 토글 / Base 및 ANSI 16색 편집
 
 #### Toolbar 탭
@@ -552,7 +552,7 @@ Obsidian 설정 탭에서 플러그인 전체 설정을 GUI로 관리. `data.jso
     "scrollback": 1000
   },
   "profiles": {
-    "basic": {
+    "vscode-dark": {
       "theme": {
         "background": "#1e1e1e",
         "foreground": "#d4d4d4"
@@ -565,7 +565,7 @@ Obsidian 설정 탭에서 플러그인 전체 설정을 GUI로 관리. `data.jso
       }
     }
   },
-  "defaultProfile": "basic",
+  "defaultProfile": "vscode-dark",
   "env": {
     "MY_VAR": "value"
   },
@@ -636,7 +636,7 @@ Obsidian 설정 탭에서 플러그인 전체 설정을 GUI로 관리. `data.jso
 | `openBehavior` | object | `{"location":"split-down","pinned":true}` | 새 터미널 탭 열기 위치 및 핀 고정 여부 |
 | `terminalOptions` | object | {...} | xterm.js 옵션 |
 | `profiles` | object | {...} | 프로필별 테마 정의 |
-| `defaultProfile` | string | `basic` | 기본 프로필명 |
+| `defaultProfile` | string | `vscode-dark` | 기본 프로필명 |
 | `env` | object | {} | 사용자 정의 환경변수 |
 | `addToNote` | object | `{lines:200, askLines:true}` | Add to Note 동작 설정 |
 | `history` | object | `{mode:"none"}` | 터미널 입력 히스토리 저장 설정 |
