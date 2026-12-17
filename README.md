@@ -100,7 +100,7 @@ The second half of the recording above shows this flow.
 
 ### Manual Installation
 
-1. Download `main.js`, `styles.css`, `manifest.json`, and `python/` from the latest release (or build from source).
+1. Download `main.js`, `styles.css`, and `manifest.json` from the latest release (or build from source).
 2. Place them in `<YourVault>/.obsidian/plugins/obsidian-vault-terminal/`.
 3. Reload Obsidian and enable **Vault Terminal** in **Settings > Community plugins**.
 
