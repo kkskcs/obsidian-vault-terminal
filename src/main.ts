@@ -210,7 +210,12 @@ export default class VaultTerminalPlugin extends Plugin {
     return this.app.workspace.getMostRecentLeaf(this.app.workspace.rootSplit);
   }
 
+  /** Last terminal in the window the user is working in (a terminal parked in a popout must not attract new ones). */
   private getLastTerminalLeaf(): WorkspaceLeaf | null {
+    const inCurrentWindow = (leaf: WorkspaceLeaf | null): leaf is WorkspaceLeaf =>
+      leaf?.getViewState().type === TERMINAL_VIEW_TYPE
+      && leaf.view.containerEl.ownerDocument === activeDocument;
+
     this.terminalLeafHistory = this.terminalLeafHistory.filter((id) => {
       const leaf = this.app.workspace.getLeafById(id);
       return leaf?.getViewState().type === TERMINAL_VIEW_TYPE;
@@ -218,12 +223,12 @@ export default class VaultTerminalPlugin extends Plugin {
 
     for (const id of this.terminalLeafHistory) {
       const leaf = this.app.workspace.getLeafById(id);
-      if (leaf?.getViewState().type === TERMINAL_VIEW_TYPE) {
+      if (inCurrentWindow(leaf)) {
         return leaf;
       }
     }
 
-    const existingLeaf = this.app.workspace.getLeavesOfType(TERMINAL_VIEW_TYPE)[0] ?? null;
+    const existingLeaf = this.app.workspace.getLeavesOfType(TERMINAL_VIEW_TYPE).find(inCurrentWindow) ?? null;
     if (existingLeaf) {
       this.rememberTerminalLeaf(existingLeaf);
     }
