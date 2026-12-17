@@ -64,16 +64,30 @@ function findPendingStart(text: string): number {
 }
 
 export class WikilinkStreamHighlighter {
+  private rgb: [number, number, number];
+  private enabled = true;
   private pending = '';
   private timer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
-    private rgb: [number, number, number],
+    rgb: [number, number, number],
     private readonly emit: (data: string) => void,
-  ) {}
+  ) {
+    this.rgb = rgb;
+  }
 
   setRgb(rgb: [number, number, number]): void {
     this.rgb = rgb;
+  }
+
+  /** When disabled, output passes through unchanged. Applies to new output only. */
+  setEnabled(enabled: boolean): void {
+    if (this.enabled && !enabled) this.flush();
+    this.enabled = enabled;
+  }
+
+  private render(text: string): string {
+    return this.enabled ? highlightWikilinksInText(text, this.rgb) : text;
   }
 
   write(chunk: string): void {
@@ -90,14 +104,14 @@ export class WikilinkStreamHighlighter {
       const ready = combined.slice(0, pendingIdx);
       this.pending = combined.slice(pendingIdx);
       if (ready) {
-        this.emit(highlightWikilinksInText(ready, this.rgb));
+        this.emit(this.render(ready));
       }
       this.timer = setTimeout(() => this.flush(), FLUSH_DELAY_MS);
       return;
     }
 
     if (combined) {
-      this.emit(highlightWikilinksInText(combined, this.rgb));
+      this.emit(this.render(combined));
     }
   }
 
@@ -109,7 +123,7 @@ export class WikilinkStreamHighlighter {
     if (this.pending) {
       const rest = this.pending;
       this.pending = '';
-      this.emit(highlightWikilinksInText(rest, this.rgb));
+      this.emit(this.render(rest));
     }
   }
 

@@ -7,6 +7,7 @@ import {
   OpenLocation,
 } from '../../config/configManager';
 import { buildAgentGuide } from '../../utils/agentGuide';
+import { DEFAULT_FONT_SIZE, DEFAULT_LINE_HEIGHT, DEFAULT_SCROLLBACK } from '../../config/themeConstants';
 import {
   DOWNLOADABLE_FONTS,
   downloadFont,
@@ -139,7 +140,7 @@ function renderTerminalOptions(
     .setDesc('Font size in pixels (6–72).')
     .addText((t) =>
       t
-        .setPlaceholder('12')
+        .setPlaceholder(String(DEFAULT_FONT_SIZE))
         .setValue(opts.fontSize !== undefined ? String(opts.fontSize) : '')
         .onChange(async (v) => {
           const trimmed = v.trim();
@@ -166,7 +167,7 @@ function renderTerminalOptions(
     .setDesc('Line height multiplier (1.0–3.0).')
     .addText((t) =>
       t
-        .setPlaceholder('1.0')
+        .setPlaceholder(String(DEFAULT_LINE_HEIGHT))
         .setValue(opts.lineHeight !== undefined ? String(opts.lineHeight) : '')
         .onChange(async (v) => {
           const trimmed = v.trim();
@@ -205,10 +206,10 @@ function renderTerminalOptions(
 
   new Setting(container)
     .setName('Scrollback')
-    .setDesc('Number of lines to retain in scrollback buffer.')
+    .setDesc(`Number of lines to retain in scrollback buffer (default ${DEFAULT_SCROLLBACK}).`)
     .addText((t) =>
       t
-        .setPlaceholder('1000')
+        .setPlaceholder(String(DEFAULT_SCROLLBACK))
         .setValue(opts.scrollback !== undefined ? String(opts.scrollback) : '')
         .onChange(async (v) => {
           configManager.update({
@@ -427,6 +428,20 @@ function renderAddToNoteSection(
     );
 
   const linkFormat = getVaultNewLinkFormat(app);
+  new Setting(container)
+    .setName('Highlight wikilinks')
+    .setDesc('Color [[wikilinks]] in terminal output with your Obsidian link color. Applies to new output.')
+    .addToggle((toggle) =>
+      toggle
+        .setValue(configManager.get().terminalOptions?.highlightWikilinks !== false)
+        .onChange(async (v) => {
+          configManager.update({
+            terminalOptions: { ...configManager.get().terminalOptions, highlightWikilinks: v },
+          });
+          await configManager.save();
+        }),
+    );
+
   new Setting(container)
     .setName('AI Wikilink Guide')
     .setDesc(

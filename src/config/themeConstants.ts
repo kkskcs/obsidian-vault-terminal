@@ -2,6 +2,11 @@ import type { ProfileTheme } from './configManager';
 
 export const DEFAULT_PROFILE_NAME = 'vscode-dark';
 
+export const DEFAULT_FONT_SIZE = 14;
+export const DEFAULT_LINE_HEIGHT = 1.2;
+export const DEFAULT_SCROLLBACK = 5000;
+export const MAX_SCROLLBACK = 100000;
+
 export const ANSI_PALETTE_KEYS: ReadonlyArray<keyof ProfileTheme> = [
   'black',
   'red',
