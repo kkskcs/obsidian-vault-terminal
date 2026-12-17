@@ -185,6 +185,8 @@ export interface TerminalOptions {
   lineHeight?: number;
   cursorStyle?: 'block' | 'underline' | 'bar';
   scrollback?: number;
+  /** Color `[[wikilinks]]` in terminal output with the Obsidian link color. Defaults to on. */
+  highlightWikilinks?: boolean;
 }
 
 export interface VaultTerminalConfig {
@@ -222,7 +224,8 @@ const DEFAULT_CONFIG: VaultTerminalConfig = {
   version: '1.0.0',
   vaultRoot: true,
   locale: 'system',
-  terminalOptions: { fontSize: 12, scrollback: 1000 },
+  // Unset terminal options fall back to the DEFAULT_* constants, so future default changes reach existing users.
+  terminalOptions: {},
   profiles: {
     [DEFAULT_PROFILE_NAME]: cloneProfile(PREDEFINED_PROFILES[DEFAULT_PROFILE_NAME]),
   },

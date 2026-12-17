@@ -37,3 +37,16 @@ test('WikilinkStreamHighlighter buffers split wikilink chunks and flushes incomp
   assert.equal(emitted.join(''), 'typing [[');
   hl.dispose();
 });
+
+test('WikilinkStreamHighlighter passes output through unchanged when disabled', () => {
+  const emitted: string[] = [];
+  const hl = new WikilinkStreamHighlighter([10, 20, 30], (d) => emitted.push(d));
+  hl.setEnabled(false);
+  hl.write('See [[Note A]] here');
+  assert.equal(emitted.join(''), 'See [[Note A]] here');
+  hl.setEnabled(true);
+  emitted.length = 0;
+  hl.write('See [[Note A]] here');
+  assert.match(emitted.join(''), /\x1b\[4;38;2;10;20;30m\[\[Note A\]\]/);
+  hl.dispose();
+});

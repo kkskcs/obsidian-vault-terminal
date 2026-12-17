@@ -7,7 +7,13 @@ import { Terminal } from '@xterm/xterm';
 import { ItemView, MarkdownView, Menu, Notice, Platform, Scope, setIcon, TFile, ViewStateResult, WorkspaceLeaf, getLanguage } from 'obsidian';
 import * as path from 'path';
 import { ConfigManager, flattenEnvVars, PREDEFINED_PROFILES } from '../config/configManager';
-import { DEFAULT_PROFILE_NAME } from '../config/themeConstants';
+import {
+  DEFAULT_FONT_SIZE,
+  DEFAULT_LINE_HEIGHT,
+  DEFAULT_PROFILE_NAME,
+  DEFAULT_SCROLLBACK,
+  MAX_SCROLLBACK,
+} from '../config/themeConstants';
 import { checkRuntimeStatus } from '../terminal/pythonRuntime';
 import { RuntimeRequiredDialog } from '../ui/dialog';
 import {
@@ -212,7 +218,7 @@ export class TerminalView extends ItemView {
       fontSize: this.resolvedFontSize(),
       lineHeight: this.resolvedLineHeight(),
       cursorStyle: opts.cursorStyle || 'block',
-      scrollback: opts.scrollback || 1000,
+      scrollback: this.resolvedScrollback(),
       theme: { ...profile?.theme, background: resolvedBg },
     });
     this.terminal.loadAddon(this.fitAddon);
@@ -265,7 +271,8 @@ export class TerminalView extends ItemView {
         this.terminal.options.fontSize = this.resolvedFontSize();
         this.terminal.options.lineHeight = this.resolvedLineHeight();
         this.terminal.options.cursorStyle = o.cursorStyle || 'block';
-        this.terminal.options.scrollback = o.scrollback || 1000;
+        this.terminal.options.scrollback = this.resolvedScrollback();
+        this.wikilinkHighlighter?.setEnabled(this.highlightWikilinksEnabled());
         if (p) {
           const bg = p.matchObsidianBackground
             ? (this.obsidianBackground() || '#1e1e1e')
@@ -349,6 +356,7 @@ export class TerminalView extends ItemView {
       resolveObsidianLinkColorRgb(),
       (out) => this.terminal?.write(out),
     );
+    this.wikilinkHighlighter.setEnabled(this.highlightWikilinksEnabled());
     this.registerEvent(
       this.app.workspace.on('css-change', () => {
         this.wikilinkHighlighter?.setRgb(resolveObsidianLinkColorRgb());
@@ -622,7 +630,7 @@ export class TerminalView extends ItemView {
     if (typeof raw === 'number' && Number.isFinite(raw) && raw >= 6 && raw <= 72) {
       return raw;
     }
-    return 12;
+    return DEFAULT_FONT_SIZE;
   }
 
   private resolvedLineHeight(): number {
@@ -630,7 +638,19 @@ export class TerminalView extends ItemView {
     if (typeof raw === 'number' && Number.isFinite(raw) && raw >= 1.0 && raw <= 3.0) {
       return raw;
     }
-    return 1.0;
+    return DEFAULT_LINE_HEIGHT;
+  }
+
+  private resolvedScrollback(): number {
+    const raw = this.configManager.get().terminalOptions?.scrollback;
+    if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0) {
+      return Math.min(Math.floor(raw), MAX_SCROLLBACK);
+    }
+    return DEFAULT_SCROLLBACK;
+  }
+
+  private highlightWikilinksEnabled(): boolean {
+    return this.configManager.get().terminalOptions?.highlightWikilinks !== false;
   }
 
   private createSearchBar(container: HTMLElement): void {

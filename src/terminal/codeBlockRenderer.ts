@@ -1,7 +1,7 @@
 import { AnsiUp } from 'ansi_up';
 import { MarkdownPostProcessorContext, Notice, setIcon, setTooltip } from 'obsidian';
 import { ConfigManager, PREDEFINED_PROFILES, ProfileTheme } from '../config/configManager';
-import { ANSI_PALETTE_KEYS, DEFAULT_PROFILE_NAME } from '../config/themeConstants';
+import { ANSI_PALETTE_KEYS, DEFAULT_FONT_SIZE, DEFAULT_LINE_HEIGHT, DEFAULT_PROFILE_NAME } from '../config/themeConstants';
 import { formatTerminalFontFamily, resolveObsidianMonospaceFont } from '../utils/fonts';
 
 export function parseCodeBlockProfile(infoLine: string): string | undefined {
@@ -128,8 +128,8 @@ export function renderVaultTerminalCodeBlock(
   const vars = buildThemeCssVars(profile.theme, {
     matchObsidianBackground: profile.matchObsidianBackground,
     fontFamily,
-    fontSize: opts.fontSize,
-    lineHeight: opts.lineHeight,
+    fontSize: opts.fontSize ?? DEFAULT_FONT_SIZE,
+    lineHeight: opts.lineHeight ?? DEFAULT_LINE_HEIGHT,
   });
 
   const wrap = el.createDiv({ cls: 'vault-terminal-codeblock-wrap' });
