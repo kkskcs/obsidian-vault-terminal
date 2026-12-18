@@ -1,4 +1,5 @@
 import { Terminal } from '@xterm/xterm';
+import { shell, webUtils } from 'electron';
 import { App, WorkspaceLeaf } from 'obsidian';
 
 export interface SerializedWorkspaceItem {
@@ -24,23 +25,17 @@ export function getEnabledInternalPlugin(app: App, id: string): unknown {
 }
 
 export function openExternalUrl(url: string): void {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  require('electron').shell.openExternal(url);
+  void shell.openExternal(url);
 }
 
 export function openPathInSystem(filePath: string): Promise<string> {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  return require('electron').shell.openPath(filePath);
+  return shell.openPath(filePath);
 }
 
 export function getFilePathFromDrop(file: File): string {
   try {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const electron = require('electron') as {
-      webUtils?: { getPathForFile(f: File): string };
-    };
-    if (electron.webUtils?.getPathForFile) {
-      return electron.webUtils.getPathForFile(file);
+    if (webUtils?.getPathForFile) {
+      return webUtils.getPathForFile(file);
     }
   } catch {
     // fallback for older Electron versions

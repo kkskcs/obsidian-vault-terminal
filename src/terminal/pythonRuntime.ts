@@ -59,10 +59,10 @@ function runPythonCheck(pythonPath: string, script: string): Promise<string> {
     let stdout = '';
     let stderr = '';
 
-    child.stdout.on('data', (chunk) => {
+    child.stdout.on('data', (chunk: Buffer | string) => {
       stdout += chunk.toString();
     });
-    child.stderr.on('data', (chunk) => {
+    child.stderr.on('data', (chunk: Buffer | string) => {
       stderr += chunk.toString();
     });
     child.on('error', reject);

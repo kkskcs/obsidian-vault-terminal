@@ -52,7 +52,7 @@ export type MachineRuntimeMap = Record<string, RuntimeConfig>;
 export type ShellOption = string;
 export type PlatformShellMap = Partial<Record<NodeJS.Platform, ShellOption>>;
 
-export type LocaleSetting = 'system' | 'app' | string;
+export type LocaleSetting = 'system' | 'app' | (string & {});
 
 export interface EnvVarConfig {
   value: string;

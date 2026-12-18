@@ -10,8 +10,9 @@ const LINK_EXAMPLE: Record<WikilinkFormat, { base: string; how: string }> = {
  * Instruction block for the agent instruction file in the vault root (AGENTS.md, CLAUDE.md, ...).
  * Keep in sync with the snippet in README.md ("AI Agent Setup").
  */
-export function buildAgentGuide(format: WikilinkFormat): string {
+export function buildAgentGuide(format: WikilinkFormat, configDir = '.obsidian'): string {
   const { base, how } = LINK_EXAMPLE[format];
+  const cleanConfigDir = configDir.replace(/\/+$/, '');
   return [
     '# Vault Instructions',
     '',
@@ -22,7 +23,7 @@ export function buildAgentGuide(format: WikilinkFormat): string {
     '- For files outside the vault, print clean file paths.',
     '',
     '## Editing Rules',
-    '- Do not modify anything inside `.obsidian/` unless explicitly asked.',
+    `- Do not modify anything inside \`${cleanConfigDir}/\` unless explicitly asked.`,
     '- Preserve existing frontmatter, tags, and `[[wikilinks]]` when editing notes.',
     '- Keep note edits minimal and focused on the requested change.',
     '',

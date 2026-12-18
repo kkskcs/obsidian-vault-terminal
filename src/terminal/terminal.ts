@@ -230,7 +230,7 @@ export class TerminalView extends ItemView {
       new WebLinksAddon((_e, uri) => {
         const webviewer = getEnabledInternalPlugin(this.app, 'webviewer');
         if (webviewer) {
-          this.app.workspace
+          void this.app.workspace
             .getLeaf('tab')
             .setViewState({ type: 'webviewer', active: true, state: { url: uri, navigate: true } });
         } else {
@@ -491,7 +491,7 @@ export class TerminalView extends ItemView {
     const header = getLeafTabHeaderEl(this.leaf);
     if (!header) return;
 
-    const inner = header.querySelector('.workspace-tab-header-inner') as HTMLElement | null;
+    const inner = header.querySelector<HTMLElement>('.workspace-tab-header-inner');
     if (inner) {
       const dot = inner.ownerDocument.createElement('span');
       dot.className = 'vault-terminal-tab-dot';
