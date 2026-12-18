@@ -2,7 +2,7 @@
   "id": "vault-terminal-for-ai",
   "name": "Vault Terminal",
   "version": "1.0.0",
-  "minAppVersion": "0.15.4",
+  "minAppVersion": "1.5.1",
   "description": "Embedded terminal with action buttons and path-to-link conversion for your Vault.",
   "author": "kkskcs",
   "authorUrl": "https://github.com/kkskcs",
