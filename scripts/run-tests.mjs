@@ -21,6 +21,19 @@ if (tsTests.length > 0) {
   const obsidianStubPlugin = {
     name: "obsidian-stub",
     setup(build) {
+      build.onResolve({ filter: /^electron$/ }, () => ({
+        path: "electron",
+        namespace: "electron-stub",
+      }));
+      build.onLoad({ filter: /.*/, namespace: "electron-stub" }, () => ({
+        contents: `
+          module.exports = {
+            shell: { openExternal: async () => {}, openPath: async () => "" },
+            webUtils: undefined,
+          };
+        `,
+        loader: "js",
+      }));
       build.onResolve({ filter: /^obsidian$/ }, () => ({
         path: "obsidian",
         namespace: "obsidian-stub",
@@ -50,7 +63,6 @@ if (tsTests.length > 0) {
       format: "cjs",
       target: "node18",
       plugins: [obsidianStubPlugin, createPythonHelpersPlugin(path.join(repoRoot, "python"))],
-      external: ["electron"],
       outExtension: { ".js": ".cjs" },
       logLevel: "silent",
     });
