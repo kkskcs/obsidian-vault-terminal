@@ -53,7 +53,7 @@ export function renderProfileTab(
     .setName('Add profile')
     .setDesc(describePreset(selectedPreset));
 
-  const initTheme = PREDEFINED_PROFILES[selectedPreset]?.theme ?? ({} as ProfileTheme);
+  const initTheme: ProfileTheme = PREDEFINED_PROFILES[selectedPreset]?.theme ?? {};
   const presetBgFgEl = addProfileSetting.controlEl.appendChild(buildBgFgSwatch(initTheme));
   const presetPaletteEl = addProfileSetting.controlEl.appendChild(buildPaletteSwatch(initTheme));
   presetPaletteEl.addClass('vault-terminal-palette-swatch-spaced');
@@ -74,8 +74,7 @@ export function renderProfileTab(
         presetBgFgEl.style.color = t.foreground ?? '#d4d4d4';
         const cells = presetPaletteEl.querySelectorAll('span');
         cells.forEach((cell, i) => {
-          (cell as HTMLElement).style.background =
-            (t[ANSI_PALETTE_KEYS[i]] as string | undefined) ?? '#888';
+          cell.style.background = t[ANSI_PALETTE_KEYS[i]] ?? '#888';
         });
       }
     });
@@ -150,7 +149,7 @@ export function renderProfileTab(
     const bgFgEl = buildBgFgSwatch(theme);
     const paletteEl = buildPaletteSwatch(theme);
 
-    setting.nameEl.style.fontWeight = 'normal';
+    setting.nameEl.addClass('vault-terminal-profile-setting-name');
     const nameText = setting.nameEl.childNodes[0];
     if (nameText) {
       const bold = document.createElement('span');
@@ -274,7 +273,7 @@ function buildPaletteSwatch(theme: ProfileTheme): HTMLElement {
   for (const key of ANSI_PALETTE_KEYS) {
     const cell = document.createElement('span');
     cell.className = 'vault-terminal-palette-swatch-cell';
-    cell.style.background = (theme[key] as string | undefined) ?? '#888';
+    cell.style.background = theme[key] ?? '#888';
     wrap.appendChild(cell);
   }
   return wrap;
@@ -368,8 +367,8 @@ function renderProfileEditor(
     const cell = grid.createDiv({ cls: 'vault-terminal-ansi-cell' });
     cell.createSpan({ text: label, cls: 'vault-terminal-ansi-label' });
     const picker = cell.createEl('input', { type: 'color', cls: 'vault-terminal-ansi-picker' });
-    picker.value = (theme[key] as string | undefined) ?? '#000000';
-    picker.addEventListener('change', async () => {
+    picker.value = theme[key] ?? '#000000';
+    picker.addEventListener('change', () => {
       const profiles = configManager.get().profiles ?? {};
       configManager.update({
         profiles: {
@@ -377,7 +376,7 @@ function renderProfileEditor(
           [name]: { ...profiles[name], theme: { ...profiles[name]?.theme, [key]: picker.value } },
         },
       });
-      await configManager.save();
+      void configManager.save();
     });
   }
 }

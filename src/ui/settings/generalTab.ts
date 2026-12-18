@@ -2,7 +2,6 @@ import { App, Notice, Setting } from 'obsidian';
 import {
   ConfigManager,
   LOCALE_OPTIONS,
-  LocaleSetting,
   normalizeEnvEntry,
   OpenLocation,
 } from '../../config/configManager';
@@ -53,7 +52,7 @@ function renderTerminalOptions(
     .addDropdown((dd) => {
       dd.addOptions(LOCALE_OPTIONS);
       dd.setValue(configManager.get().locale ?? 'system').onChange(async (v) => {
-        configManager.update({ locale: v as LocaleSetting });
+        configManager.update({ locale: v });
         await configManager.save();
       });
       return dd;
@@ -449,7 +448,7 @@ function renderAddToNoteSection(
     )
     .addButton((b) =>
       b.setButtonText('Copy for AGENTS.md').onClick(() => {
-        void navigator.clipboard.writeText(buildAgentGuide(linkFormat));
+        void navigator.clipboard.writeText(buildAgentGuide(linkFormat, app.vault.configDir));
         new Notice('Copied agent instructions to clipboard.');
       }),
     );

@@ -1,5 +1,7 @@
 const DEFAULT_LINK_RGB: [number, number, number] = [138, 180, 248];
-const WIKILINK_HIGHLIGHT_RE = /\[\[[^\[\]\r\n\x1b]+\]\]/g;
+const ESC = String.fromCharCode(0x1b);
+const WIKILINK_HIGHLIGHT_RE = new RegExp(`\\[\\[[^\\[\\]\\r\\n${ESC}]+\\]\\]`, 'g');
+const CONTROL_IN_PENDING_RE = new RegExp(`[\\r\\n${ESC}]`);
 const MAX_PENDING_LEN = 120;
 const FLUSH_DELAY_MS = 20;
 
@@ -29,13 +31,12 @@ export function parseCssColorToRgb(color: string): [number, number, number] | nu
 }
 
 export function resolveObsidianLinkColorRgb(): [number, number, number] {
-  if (typeof document === 'undefined' || !document.body) {
+  if (typeof activeDocument === 'undefined' || !activeDocument.body) {
     return DEFAULT_LINK_RGB;
   }
-  const probe = document.createElement('span');
-  probe.style.color = 'var(--link-color)';
-  probe.style.display = 'none';
-  document.body.appendChild(probe);
+  const probe = activeDocument.createElement('span');
+  probe.className = 'vault-terminal-link-probe';
+  activeDocument.body.appendChild(probe);
   const computed = getComputedStyle(probe).color;
   probe.remove();
   return parseCssColorToRgb(computed) ?? DEFAULT_LINK_RGB;
@@ -53,7 +54,7 @@ function findPendingStart(text: string): number {
   const lastOpen = text.lastIndexOf('[[', text.length - 1);
   if (lastOpen >= tailStart) {
     const after = text.slice(lastOpen);
-    if (!after.includes(']]') && !/[\r\n\x1b]/.test(after)) {
+    if (!after.includes(']]') && !CONTROL_IN_PENDING_RE.test(after)) {
       return lastOpen;
     }
   }

@@ -515,6 +515,20 @@ pre.vault-terminal-codeblock.is-plain {
   word-break: break-word;
 }
 
+.markdown-rendered pre.vault-terminal-codeblock.is-rendered,
+pre.vault-terminal-codeblock.is-rendered {
+  white-space: pre;
+}
+
+.vault-terminal-profile-setting-name {
+  font-weight: normal;
+}
+
+.vault-terminal-link-probe {
+  color: var(--link-color);
+  display: none;
+}
+
 .markdown-rendered pre.vault-terminal-codeblock.is-plain code,
 pre.vault-terminal-codeblock.is-plain code {
   white-space: pre-wrap;

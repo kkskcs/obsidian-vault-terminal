@@ -137,7 +137,9 @@ class VaultLinkProvider implements ILinkProvider {
         range,
         text: match.raw,
         decorations: { underline: false, pointerCursor: true },
-        activate: (_e, _t) => this.app.workspace.openLinkText(linktext, '', false),
+        activate: (_e, _t) => {
+          void this.app.workspace.openLinkText(linktext, '', false);
+        },
         hover: () => this.showOverlay(range, bufferLineIndex),
         leave: () => this.hideOverlay(),
         dispose: () => this.hideOverlay(),

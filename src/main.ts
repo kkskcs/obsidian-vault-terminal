@@ -43,7 +43,7 @@ export default class VaultTerminalPlugin extends Plugin {
 
     this.addCommand({
       id: 'open-vault-terminal',
-      name: 'Open Vault Terminal',
+      name: 'Open terminal',
       callback: () => this.activateView(),
     });
 
@@ -128,9 +128,7 @@ export default class VaultTerminalPlugin extends Plugin {
     });
   }
 
-  onunload(): void {
-    this.app.workspace.detachLeavesOfType(TERMINAL_VIEW_TYPE);
-  }
+  onunload(): void {}
 
   private getActiveView(): TerminalView | null {
     const active = this.app.workspace.getActiveViewOfType(TerminalView);
@@ -163,7 +161,7 @@ export default class VaultTerminalPlugin extends Plugin {
     });
     leaf.setPinned(this.configManager.get().openBehavior?.pinned ?? true);
     this.rememberTerminalLeaf(leaf);
-    this.app.workspace.revealLeaf(leaf);
+    void this.app.workspace.revealLeaf(leaf);
   }
 
   private async createLeafForOpenBehavior(): Promise<WorkspaceLeaf> {

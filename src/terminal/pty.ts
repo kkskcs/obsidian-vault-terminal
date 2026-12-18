@@ -50,7 +50,9 @@ class PythonPtyProcess implements PtyProcess {
   constructor(private readonly helper: ChildProcessWithoutNullStreams) {
     this.helper.stdout.setEncoding('utf8');
     this.helper.stdout.on('data', (chunk: string) => this.handleStdout(chunk));
-    this.helper.stderr.on('data', (chunk) => console.error('[Vault Terminal Python PTY]', chunk.toString()));
+    this.helper.stderr.on('data', (chunk: Buffer | string) =>
+      console.error('[Vault Terminal Python PTY]', chunk.toString()),
+    );
     this.helper.on('exit', (code) => this.emitExit(code ?? 0));
     this.helper.on('error', (error) => {
       console.error('Vault Terminal Python PTY helper failed', error);
@@ -76,7 +78,7 @@ class PythonPtyProcess implements PtyProcess {
 
   kill(): void {
     this.send({ type: 'kill' });
-    setTimeout(() => {
+    window.setTimeout(() => {
       if (!this.exited) {
         this.helper.kill();
       }

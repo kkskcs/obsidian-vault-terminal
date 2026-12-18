@@ -88,7 +88,8 @@ export function serializeTerminalRows(
       out += '\x1b[0m';
     }
 
-    lines.push(out.replace(/(?:\x1b\[[0-9;]*m)?\s+$/, (m) => (m.startsWith('\x1b[') ? '\x1b[0m' : '')));
+    const trailingResetRe = new RegExp(`(?:${String.fromCharCode(0x1b)}\\[[0-9;]*m)?\\s+$`);
+    lines.push(out.replace(trailingResetRe, (m) => (m.startsWith('\x1b[') ? '\x1b[0m' : '')));
   }
 
   while (lines.length > 0 && lines[lines.length - 1] === '') {

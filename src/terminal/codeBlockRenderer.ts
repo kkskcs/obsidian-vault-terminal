@@ -9,14 +9,21 @@ export function parseCodeBlockProfile(infoLine: string): string | undefined {
   return match ? match[1] : undefined;
 }
 
+const ESC = String.fromCharCode(0x1b);
+const BEL = String.fromCharCode(0x07);
+const CSI_CURSOR_FORWARD_RE = new RegExp(`${ESC}\\[(\\d*)C`, 'g');
+const OSC_RE = new RegExp(`${ESC}\\][^${BEL}${ESC}]*(?:${BEL}|${ESC}\\\\)`, 'g');
+const CSI_RE = new RegExp(`${ESC}\\[[0-9;?]*[A-Za-z~]`, 'g');
+const ESC_SINGLE_RE = new RegExp(`${ESC}[@-Z\\\\-_]`, 'g');
+
 export function stripAnsiAndCleanText(source: string): string {
-  const expanded = source.replace(/\x1b\[(\d*)C/g, (_, n: string) =>
+  const expanded = source.replace(CSI_CURSOR_FORWARD_RE, (_, n: string) =>
     ' '.repeat(Math.max(1, parseInt(n || '1', 10))),
   );
   const stripped = expanded
-    .replace(/\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g, '')
-    .replace(/\x1b\[[0-9;?]*[A-Za-z~]/g, '')
-    .replace(/\x1b[@-Z\\-_]/g, '');
+    .replace(OSC_RE, '')
+    .replace(CSI_RE, '')
+    .replace(ESC_SINGLE_RE, '');
 
   const lines = stripped.replace(/\r\n/g, '\n').split('\n').map((l) => l.trimEnd());
   while (lines.length > 0 && lines[0] === '') lines.shift();
@@ -40,7 +47,7 @@ export function stripAnsiAndCleanText(source: string): string {
 }
 
 export function renderAnsiToHtml(source: string): string {
-  const expanded = source.replace(/\x1b\[(\d*)C/g, (_, n: string) =>
+  const expanded = source.replace(CSI_CURSOR_FORWARD_RE, (_, n: string) =>
     ' '.repeat(Math.max(1, parseInt(n || '1', 10))),
   );
   const ansiUp = new AnsiUp();
@@ -145,37 +152,32 @@ export function renderVaultTerminalCodeBlock(
   const applyView = () => {
     if (isPlain) {
       pre.addClass('is-plain');
+      pre.removeClass('is-rendered');
       for (const k of Object.keys(vars)) pre.style.removeProperty(k);
-      pre.style.removeProperty('background-color');
-      pre.style.removeProperty('color');
-      pre.style.removeProperty('font-family');
-      pre.style.removeProperty('font-size');
-      pre.style.removeProperty('line-height');
-      pre.style.removeProperty('white-space');
-      code.style.removeProperty('white-space');
+      pre.setCssProps({
+        'background-color': '',
+        color: '',
+        'font-family': '',
+        'font-size': '',
+        'line-height': '',
+      });
       code.textContent = cleanText;
       toggleBtn.empty();
       setIcon(toggleBtn, 'terminal');
       setTooltip(toggleBtn, 'Original terminal view');
     } else {
       pre.removeClass('is-plain');
-      for (const [k, v] of Object.entries(vars)) {
-        pre.style.setProperty(k, v);
-      }
-      pre.style.backgroundColor = vars['--vt-bg'];
-      pre.style.color = vars['--vt-fg'];
-      pre.style.whiteSpace = 'pre';
-      if (vars['--vt-font-family']) pre.style.fontFamily = vars['--vt-font-family'];
-      if (vars['--vt-font-size']) pre.style.fontSize = vars['--vt-font-size'];
-      if (vars['--vt-line-height']) pre.style.lineHeight = vars['--vt-line-height'];
+      pre.addClass('is-rendered');
+      const props: Record<string, string> = {
+        ...vars,
+        'background-color': vars['--vt-bg'],
+        color: vars['--vt-fg'],
+      };
+      if (vars['--vt-font-family']) props['font-family'] = vars['--vt-font-family'];
+      if (vars['--vt-font-size']) props['font-size'] = vars['--vt-font-size'];
+      if (vars['--vt-line-height']) props['line-height'] = vars['--vt-line-height'];
+      pre.setCssProps(props);
 
-      code.style.color = 'inherit';
-      code.style.backgroundColor = 'transparent';
-      code.style.fontFamily = 'inherit';
-      code.style.fontSize = 'inherit';
-      code.style.lineHeight = 'inherit';
-      code.style.whiteSpace = 'pre';
-      code.style.padding = '0';
       const parsed = new DOMParser().parseFromString(renderAnsiToHtml(source), 'text/html');
       code.replaceChildren(...Array.from(parsed.body.childNodes));
       toggleBtn.empty();
