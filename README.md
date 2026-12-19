@@ -95,6 +95,17 @@ The second half of the recording above shows this flow.
 3. Switch the profile of a single tab with the **Switch profile** (palette) icon in the view header. The choice is saved with the tab, and you can return to **Follow default** at any time. Tabs without their own choice follow **Default profile** in the settings.
 4. Move the current terminal into its own window with the **Move this terminal to a new window** icon in the view header. The shell session keeps running.
 
+![Switch a tab's color profile on the fly from the view header while keeping other tabs on the default profile.](docs/screenshots/customize.gif)
+
+<details>
+<summary>Available built-in color presets (37 total)</summary>
+
+- **Dark (23)**: `vscode-dark` *(default)*, `ayu-mirage`, `catppuccin-mocha`, `catppuccin-macchiato`, `catppuccin-frappe`, `cobalt2`, `dracula`, `everforest-dark`, `github-dark`, `github-dark-dimmed`, `gruvbox-dark`, `kanagawa-wave`, `night-owl`, `nightfox`, `nord`, `one-dark`, `poimandres`, `rose-pine`, `selenized-dark`, `snazzy`, `solarized-dark`, `tokyo-night`, `tomorrow-night`
+- **Light (8)**: `catppuccin-latte`, `github-light`, `gruvbox-light`, `one-light`, `rose-pine-dawn`, `selenized-light`, `solarized-light`, `tokyo-night-light`
+- **Retro / Original (6)**: `amber`, `matrix`, `phosphor-blue`, `sakura`, `sunset`, `ocean2`
+
+</details>
+
 ---
 
 ## AI Agent Setup (AGENTS.md)

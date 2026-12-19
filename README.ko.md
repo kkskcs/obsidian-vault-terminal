@@ -95,6 +95,17 @@ Claude Code, Codex, Gemini CLI, Antigravity CLI 같은 전용 CLI 도구들은 �
 3. 뷰 헤더의 **Switch profile** (팔레트 아이콘)로 현재 탭의 프로필만 따로 바꿀 수 있습니다. 선택은 탭에 저장되며, 언제든 **Follow default**로 되돌릴 수 있습니다. 별도로 지정하지 않은 탭은 설정의 **Default profile**을 따릅니다.
 4. 뷰 헤더의 **Move this terminal to a new window** 아이콘으로 실행 중인 셸 세션을 끊지 않고 새 창으로 분리할 수 있습니다.
 
+![뷰 헤더의 Switch profile 버튼으로 현재 탭의 컬러 프로필을 즉시 전환하는 화면](docs/screenshots/customize.gif)
+
+<details>
+<summary>기본 제공 컬러 프리셋 37종 전체 목록</summary>
+
+- **다크 테마 (23)**: `vscode-dark` *(기본값)*, `ayu-mirage`, `catppuccin-mocha`, `catppuccin-macchiato`, `catppuccin-frappe`, `cobalt2`, `dracula`, `everforest-dark`, `github-dark`, `github-dark-dimmed`, `gruvbox-dark`, `kanagawa-wave`, `night-owl`, `nightfox`, `nord`, `one-dark`, `poimandres`, `rose-pine`, `selenized-dark`, `snazzy`, `solarized-dark`, `tokyo-night`, `tomorrow-night`
+- **라이트 테마 (8)**: `catppuccin-latte`, `github-light`, `gruvbox-light`, `one-light`, `rose-pine-dawn`, `selenized-light`, `solarized-light`, `tokyo-night-light`
+- **레트로 / 자체 팔레트 (6)**: `amber`, `matrix`, `phosphor-blue`, `sakura`, `sunset`, `ocean2`
+
+</details>
+
 ---
 
 ## AI 에이전트 설정 (AGENTS.md)
