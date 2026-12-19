@@ -32,9 +32,9 @@ export class EnvPopupModal extends Modal {
     for (const row of rows) {
       const item = list.createDiv({ cls: 'vault-terminal-popup-item' });
       const info = item.createDiv({ cls: 'vault-terminal-popup-item-info' });
-      info.createEl('div', { text: `${row.key} = ${row.value}`, cls: 'vault-terminal-popup-item-title' });
+      info.createDiv({ text: `${row.key} = ${row.value}`, cls: 'vault-terminal-popup-item-title' });
       if (row.desc) {
-        info.createEl('div', { text: row.desc, cls: 'vault-terminal-popup-item-sub' });
+        info.createDiv({ text: row.desc, cls: 'vault-terminal-popup-item-sub' });
       }
       const copyBtn = item.createEl('button', { cls: 'vault-terminal-icon-btn' });
       setIcon(copyBtn, 'copy');

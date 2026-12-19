@@ -7,18 +7,18 @@ export function buildTwoLineDesc(
   showDetail = true,
   selectable = false,
 ): DocumentFragment {
-  const frag = document.createDocumentFragment();
-  const summaryEl = document.createElement('div');
+  const frag = createFragment();
+  const summaryEl = createDiv();
   summaryEl.textContent = summary;
   frag.append(summaryEl);
   if (showDetail && detail.length > 0) {
-    const detailEl = document.createElement('div');
+    const detailEl = createDiv();
     detailEl.className = 'vault-terminal-settings-desc-detail';
     if (selectable) {
       detailEl.addClass('vault-terminal-settings-desc-detail-selectable');
     }
     for (const item of detail) {
-      detailEl.createEl('span', {
+      detailEl.createSpan({
         cls: 'vault-terminal-settings-desc-chip',
         text: item,
       });
@@ -59,7 +59,7 @@ export function createExpandableSection(options: ExpandableSectionOptions): {
   const body = options.container.createDiv({ cls: 'vault-terminal-profile-inline-editor' });
   body.toggleClass('is-open', isOpen);
 
-  header.controlEl.createEl('span', { cls: 'vault-terminal-profile-expand-spacer' });
+  header.controlEl.createSpan({ cls: 'vault-terminal-profile-expand-spacer' });
   header.addExtraButton((b) => {
     b.setIcon(isOpen ? 'chevron-up' : 'chevron-down').setTooltip('Expand');
     b.onClick(() => {

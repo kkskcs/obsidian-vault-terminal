@@ -68,7 +68,7 @@ export class WikilinkStreamHighlighter {
   private rgb: [number, number, number];
   private enabled = true;
   private pending = '';
-  private timer: ReturnType<typeof setTimeout> | null = null;
+  private timer: number | null = null;
 
   constructor(
     rgb: [number, number, number],
@@ -93,7 +93,7 @@ export class WikilinkStreamHighlighter {
 
   write(chunk: string): void {
     if (this.timer) {
-      clearTimeout(this.timer);
+      window.clearTimeout(this.timer);
       this.timer = null;
     }
 
@@ -107,7 +107,7 @@ export class WikilinkStreamHighlighter {
       if (ready) {
         this.emit(this.render(ready));
       }
-      this.timer = setTimeout(() => this.flush(), FLUSH_DELAY_MS);
+      this.timer = window.setTimeout(() => this.flush(), FLUSH_DELAY_MS);
       return;
     }
 
@@ -118,7 +118,7 @@ export class WikilinkStreamHighlighter {
 
   flush(): void {
     if (this.timer) {
-      clearTimeout(this.timer);
+      window.clearTimeout(this.timer);
       this.timer = null;
     }
     if (this.pending) {

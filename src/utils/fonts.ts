@@ -211,10 +211,10 @@ export async function removeDownloadedFont(pluginDir: string, fontId: string): P
 export async function ensureFontLoaded(
   pluginDir: string,
   fontFamily: string | undefined,
-  doc: Document = document,
+  doc: Document | undefined = typeof activeDocument !== 'undefined' ? activeDocument : undefined,
 ): Promise<boolean> {
-  const win = doc.defaultView;
-  if (!fontFamily || !win || typeof win.FontFace === 'undefined') {
+  const win = doc?.defaultView;
+  if (!fontFamily || !doc || !win || typeof win.FontFace === 'undefined') {
     return false;
   }
   const font = findDownloadableFontByFamily(fontFamily);
@@ -292,10 +292,10 @@ export function formatTerminalFontFamily(
 }
 
 export function resolveObsidianMonospaceFont(): string | undefined {
-  if (typeof document === 'undefined' || !document.body) {
+  if (typeof activeDocument === 'undefined' || !activeDocument.body) {
     return undefined;
   }
-  const raw = getComputedStyle(document.body).getPropertyValue('--font-monospace').trim();
+  const raw = getComputedStyle(activeDocument.body).getPropertyValue('--font-monospace').trim();
   const sanitized = sanitizeFontFamilyList(raw);
   if (!sanitized) return undefined;
   if (typeof CSS !== 'undefined' && typeof CSS.supports === 'function') {
