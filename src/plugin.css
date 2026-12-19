@@ -292,15 +292,15 @@
   cursor: pointer;
 }
 
-.vault-terminal-icon-btn[disabled],
-.vault-terminal-icon-btn.is-disabled,
-.setting-editor-extra-setting-button[disabled],
-.setting-editor-extra-setting-button.is-disabled,
-.clickable-icon[disabled],
-.clickable-icon.is-disabled {
-  opacity: 0.3 !important;
-  cursor: not-allowed !important;
-  pointer-events: none !important;
+.vault-terminal-icon-btn.vault-terminal-icon-btn[disabled],
+.vault-terminal-icon-btn.vault-terminal-icon-btn.is-disabled,
+.setting-item-control .setting-editor-extra-setting-button[disabled],
+.setting-item-control .setting-editor-extra-setting-button.is-disabled,
+.setting-item-control .clickable-icon[disabled],
+.setting-item-control .clickable-icon.is-disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+  pointer-events: none;
 }
 
 /* Link hover overlay */

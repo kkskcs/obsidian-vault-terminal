@@ -174,9 +174,11 @@ export function normalizeEnvEntry(entry: EnvVarEntry | undefined): EnvVarConfig 
 }
 
 export function flattenEnvVars(env?: Record<string, EnvVarEntry>): Record<string, string> {
-  return Object.fromEntries(
-    Object.entries(env ?? {}).map(([key, entry]) => [key, normalizeEnvEntry(entry).value]),
-  );
+  const result: Record<string, string> = {};
+  for (const [key, entry] of Object.entries(env ?? {})) {
+    result[key] = normalizeEnvEntry(entry).value;
+  }
+  return result;
 }
 
 export interface TerminalOptions {

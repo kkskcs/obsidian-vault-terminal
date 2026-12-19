@@ -181,13 +181,13 @@ class VaultLinkProvider implements ILinkProvider {
     const screenX = (range.start.x - 1) * w;
     const width = (range.end.x - range.start.x + 1) * w;
 
-    const el = screen.ownerDocument.createElement('div');
-    el.className = 'xterm-hover vault-terminal-link-hover';
-    el.style.left = `${screenX}px`;
-    el.style.top = `${screenY}px`;
-    el.style.width = `${width}px`;
-    el.style.height = `${h}px`;
-    screen.appendChild(el);
+    const el = screen.createDiv({ cls: 'xterm-hover vault-terminal-link-hover' });
+    el.setCssProps({
+      left: `${screenX}px`,
+      top: `${screenY}px`,
+      width: `${width}px`,
+      height: `${h}px`,
+    });
     this.overlayEl = el;
   }
 
