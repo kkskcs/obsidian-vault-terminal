@@ -2,7 +2,7 @@
 
 **English** | [한국어](./README.ko.md)
 
-An Obsidian-native embedded terminal that blurs the boundary between your notes and the CLI.
+An embedded terminal for Obsidian that connects your notes directly to your CLI.
 
 [![Obsidian 0.15.4+](https://img.shields.io/badge/Obsidian-0.15.4%2B-7c3aed?logo=obsidian&logoColor=white)](https://obsidian.md)
 [![Platform](https://img.shields.io/badge/Desktop-macOS%20%7C%20Linux%20%7C%20Windows-2563eb)](#runtime-setup)
@@ -12,32 +12,24 @@ An Obsidian-native embedded terminal that blurs the boundary between your notes 
 
 > Recorded with the Antigravity CLI (`agy`) running inside Vault Terminal. Any AI CLI that prints `[[wikilinks]]` works the same way. The `AGENTS.md` rule shown in the recording is what makes the agent cite notes as wikilinks.
 
----
-
 ## Why This Exists
 
-**I built Vault Terminal for myself.** I wanted a daily driver inside my own vault rather than switching back and forth between Obsidian and an external terminal window.
+I built Vault Terminal for myself. I wanted a daily driver inside my own vault without switching back and forth between Obsidian and an external terminal window.
 
-When it comes to using AI with Obsidian, **my conviction is that running each AI CLI harness directly in a real terminal—and tightly connecting that terminal to your notes—beats any custom chat or agent UI built inside a plugin.**
+When using AI with Obsidian, running an AI CLI directly in a real terminal and connecting that terminal to your notes works better than rebuilding a custom chat sidebar inside a plugin. Tools like Claude Code, Codex, Gemini CLI, and Antigravity CLI change every week. Instead of trying to copy them in a plugin UI, Vault Terminal runs the CLI you already use and connects it to your vault:
 
-Dedicated CLI tools like Claude Code, Codex, Gemini CLI, and Antigravity CLI evolve every week with better tool use, context handling, and model support. Instead of trying to chase them inside a separate plugin interface, Vault Terminal lets you run the exact harness you already trust, and focuses purely on the bridge between your vault and the shell:
-
-- **Push context in**: Send the active note's path, selection, or full content straight to the terminal.
-- **Bring results back**: Capture terminal output into your notes with colors and layout intact.
-- **Jump straight to notes**: Turn `[[wikilinks]]` printed by your AI agent into clickable links that open directly in Obsidian.
-
----
+- Send the active note's path, selection, or full content straight to the terminal.
+- Capture terminal output into your notes with colors and layout intact.
+- Turn `[[wikilinks]]` printed by your AI agent into clickable links that open directly in Obsidian.
 
 ## Features
 
-- **Native Obsidian Integration** — No extra toolbar clutter. Actions live cleanly in Obsidian's view header and `⋮` pane menu, with live tab status dots, dynamic titles (`Terminal · <folder>`), and a hover details card.
-- **Note → Terminal** — Insert the current note path (shell-escaped), selected text, or full note content via view header icons, Command Palette, right-click context menus (`file-menu` / `editor-menu`), or drag & drop.
-- **Terminal → Note (`vault-terminal` Codeblocks)** — Capture a drag-selected region or recent lines into your active note with exact ANSI colors and indentation preserved. Toggle any captured block between **Original Terminal View** and **Clean Plain Text View** with one click.
-- **Clickable `[[Wikilinks]]` & File Paths** — `[[wikilink]]` outputs are highlighted live using your Obsidian theme's `--link-color` / `--link-color-hover` and open directly in Obsidian; existing local file paths open in your OS default app.
-- **Fonts & Themes** — 1-click downloadable Nerd Fonts & monospace fonts, 37 built-in color profiles, and `Match Obsidian background` sync.
-- **Sync-Friendly Cross-Platform Runtime** — Python PTY backend for macOS, Linux, and Windows (`pywinpty`), with per-device Python paths (`machineId`) and per-OS shell overrides.
-
----
+- **Native Obsidian integration**: Actions live in Obsidian's view header and `⋮` pane menu with no extra toolbar clutter, alongside live tab status dots, dynamic titles (`Terminal · <folder>`), and a hover details card.
+- **Note → Terminal**: Insert the current note path (shell-escaped), selected text, or full note content via view header icons, Command Palette, right-click context menus (`file-menu` / `editor-menu`), or drag and drop.
+- **Terminal → Note (`vault-terminal` codeblocks)**: Capture a drag-selected region or recent lines into your active note with exact ANSI colors and indentation preserved, and toggle any captured block between **Original Terminal View** and **Clean Plain Text View** with one click.
+- **Clickable `[[wikilinks]]` & file paths**: `[[wikilink]]` outputs are highlighted live using your Obsidian theme's `--link-color` / `--link-color-hover` and open directly in Obsidian; existing local file paths open in your OS default app.
+- **Fonts & themes**: One-click downloadable Nerd Fonts and monospace fonts, 37 built-in color profiles, and `Match Obsidian background` sync.
+- **Cross-platform runtime**: Python PTY backend for macOS, Linux, and Windows (`pywinpty`), with per-device Python paths (`machineId`) and per-OS shell overrides.
 
 ## Step-by-Step Usage
 
@@ -50,8 +42,6 @@ This is the flow in the demo above: ask an agent to search your vault, then jump
 3. Run your agent in Vault Terminal and ask it to search or summarize notes.
 4. Every note it cites as a wikilink lights up in your Obsidian link color. Click one to open the note, or click a regular file path (for example `out/chart.png` or `src/main.ts:42`) to open it in your OS default app.
 
----
-
 ### 2. Open & Monitor Terminals
 
 1. Click the **Terminal** icon in the left ribbon, run **Open Vault Terminal** from the Command Palette (`Cmd/Ctrl+P`), or right-click any folder in the File Explorer and choose **Open terminal here**.
@@ -59,8 +49,6 @@ This is the flow in the demo above: ask an agent to search your vault, then jump
    - **Pulsing green dot**: Command or AI agent is actively streaming output.
    - **Steady amber dot**: Background terminal finished outputting while you were viewing another note (clears automatically when you return).
 3. Hover over the terminal tab to inspect a quick status card (**Status**, **Title**, **Path**, **Shell**, **Profile**).
-
----
 
 ### 3. Send Note Context to Terminal (`Note → Terminal`)
 
@@ -73,8 +61,6 @@ Use the view header icons (top-right of the terminal pane) or right-click menus 
 
 ![Insert the current note path into the terminal, run a command, capture the output into a note, and toggle the captured block between terminal and plain-text view.](docs/screenshots/note-roundtrip.gif)
 
----
-
 ### 4. Capture Terminal Output to a Note (`Terminal → Note`)
 
 The second half of the recording above shows this flow.
@@ -85,8 +71,6 @@ The second half of the recording above shows this flow.
 4. Hover over the codeblock's top-right corner to:
    - **Toggle View** (`align-left` ↔ `terminal`): Switch between the **Original Terminal View** and **Clean Plain Text View** (ANSI stripped, common margin dedented).
    - **Copy** (`copy`): Copy the cleaned plain text to your clipboard.
-
----
 
 ### 5. Customize Fonts, Themes & Profiles
 
@@ -105,8 +89,6 @@ The second half of the recording above shows this flow.
 - **Retro / Original (6)**: `amber`, `matrix`, `phosphor-blue`, `sakura`, `sunset`, `ocean2`
 
 </details>
-
----
 
 ## AI Agent Setup (AGENTS.md)
 
@@ -137,8 +119,6 @@ This directory is an Obsidian Vault.
 
 > The first bullet is the one that matters. The rest are optional safety rules.
 
----
-
 ## Commands & Shortcuts
 
 | Command / Shortcut | Description |
@@ -151,8 +131,6 @@ This directory is an Obsidian Vault.
 | `Clear terminal` | Clear the terminal screen (`⋮` menu, or `Cmd/Ctrl + Shift + K` inside the terminal) |
 | `Cmd/Ctrl + F` (inside terminal) | Toggle in-terminal search bar (also in the `⋮` menu) |
 
----
-
 ## Installation
 
 > Not yet listed on the Obsidian Community Plugin marketplace.
@@ -162,8 +140,6 @@ This directory is an Obsidian Vault.
 1. Download `main.js`, `styles.css`, and `manifest.json` from the latest release (or build from source).
 2. Place them in `<YourVault>/.obsidian/plugins/vault-terminal-for-ai/`.
 3. Reload Obsidian and enable **Vault Terminal** in **Settings > Community plugins**.
-
----
 
 ## Runtime Setup
 
@@ -231,8 +207,6 @@ Run these commands in **PowerShell** (not inside Obsidian).
 4. Reopen Obsidian.
 
 If you have a legacy Python install (3.13 or earlier) that only provides `py`, set **Python path** to `py` in **Settings > Vault Terminal > Runtime**.
-
----
 
 ## Development
 

@@ -2,7 +2,7 @@
 
 [English](./README.md) | **한국어**
 
-노트와 CLI 사이의 경계를 흐리는 Obsidian 네이티브 내장 터미널입니다.
+노트와 CLI를 한 화면에서 이어주는 Obsidian 내장 터미널입니다.
 
 [![Obsidian 0.15.4+](https://img.shields.io/badge/Obsidian-0.15.4%2B-7c3aed?logo=obsidian&logoColor=white)](https://obsidian.md)
 [![Platform](https://img.shields.io/badge/Desktop-macOS%20%7C%20Linux%20%7C%20Windows-2563eb)](#런타임-설정-runtime-setup)
@@ -10,34 +10,26 @@
 
 ![AI CLI에게 볼트 검색을 요청하고, Obsidian 링크 색상으로 강조된 위키링크를 클릭해 노트나 Excalidraw 다이어그램을 바로 여는 화면](docs/screenshots/hero.gif)
 
-> Antigravity CLI(`agy`)를 Vault Terminal 안에서 실행해 녹화한 화면입니다. `[[wikilinks]]`를 출력하는 어떤 AI CLI든 동일하게 동작합니다. 영상에 나오는 `AGENTS.md` 규칙이 에이전트가 노트를 위키링크로 인용하도록 만듭니다.
-
----
+> Antigravity CLI(`agy`)를 Vault Terminal 안에서 실행해 녹화한 화면입니다. `[[wikilinks]]`를 출력하는 AI CLI라면 모두 똑같이 동작합니다. 영상에 나오는 `AGENTS.md` 규칙 덕분에 에이전트가 노트를 위키링크로 인용합니다.
 
 ## 만든 이유
 
-**내가 매일 쓰려고 직접 만든 도구입니다.** Obsidian과 외부 터미널 창을 오가지 않고 볼트 안에서 바로 작업하고 싶었습니다.
+매일 쓰려고 직접 만든 플러그인입니다. Obsidian과 외부 터미널 창을 오가지 않고 볼트 안에서 바로 작업하고 싶었습니다.
 
-Obsidian에서 AI를 활용하는 가장 좋은 방법은, **플러그인 안에 별도 채팅 UI를 다시 만드는 것이 아니라 내가 쓰는 AI CLI 하네스를 실제 터미널에서 그대로 실행하고 노트와 촘촘하게 연결하는 것**이라고 판단했습니다.
+Obsidian에서 AI를 쓸 때는 별도 채팅 UI를 새로 끼워 넣기보다, 내가 쓰던 AI CLI를 실제 터미널에서 그대로 돌리고 노트와 연결하는 쪽이 낫다고 봤습니다. Claude Code, Codex, Gemini CLI, Antigravity CLI 같은 전용 CLI들은 매주 빠르게 바뀝니다. Vault Terminal은 그 기능을 플러그인에 복제하지 않고, 원래 쓰던 CLI와 볼트·셸을 잇는 연결에만 집중합니다.
 
-Claude Code, Codex, Gemini CLI, Antigravity CLI 같은 전용 CLI 도구들은 매주 빠르게 발전합니다. Vault Terminal은 그 흐름을 억지로 따라가기보다, 이미 신뢰하는 CLI를 그대로 쓰면서 볼트와 셸을 잇는 연결에만 집중합니다:
-
-- **컨텍스트 전달**: 현재 노트의 경로, 선택한 텍스트, 전체 본문을 터미널에 바로 입력합니다.
-- **결과 캡처**: 터미널 출력을 색상과 레이아웃 그대로 노트에 기록합니다.
-- **바로 이동**: AI 에이전트가 출력한 `[[wikilink]]`를 클릭 가능한 링크로 바꿔 Obsidian 안에서 바로 엽니다.
-
----
+- 현재 노트의 경로, 선택한 텍스트, 전체 본문을 터미널에 바로 넣습니다.
+- 터미널 출력을 색상과 레이아웃 그대로 노트에 기록합니다.
+- AI 에이전트가 출력한 `[[wikilink]]`를 클릭 가능한 링크로 바꿔 Obsidian 안에서 바로 엽니다.
 
 ## 주요 기능
 
-- **Obsidian 네이티브 통합** — 별도 툴바 없이 Obsidian 뷰 헤더와 `⋮` 메뉴에 자연스럽게 녹아듭니다. 실시간 탭 상태 점, 동적 탭 제목(`Terminal · <폴더>`), 탭 호버 상세 카드를 지원합니다.
-- **노트 → 터미널** — 뷰 헤더 아이콘, 명령 팔레트, 우클릭 메뉴(`file-menu` / `editor-menu`), 드래그 앤 드롭으로 셸 이스케이프된 노트 경로, 선택 영역, 전체 본문을 삽입합니다.
-- **터미널 → 노트 (`vault-terminal` 코드블록)** — 드래그 선택한 영역이나 최근 출력을 ANSI 색상·들여쓰기 그대로 노트에 추가합니다. 캡처된 블록은 원클릭으로 **원본 터미널 보기**와 **깔끔한 순수 텍스트 보기**를 전환할 수 있습니다.
-- **클릭 가능한 `[[위키링크]]` & 파일 경로** — 출력된 `[[wikilink]]`는 Obsidian 테마의 `--link-color` / `--link-color-hover` 색상으로 실시간 강조되며 클릭 시 Obsidian에서 바로 열립니다. 볼트 외부 파일 경로는 OS 기본 앱으로 열립니다.
-- **폰트 & 테마** — Nerd Font 및 모노스페이스 폰트 1클릭 다운로드, 37종 기본 컬러 프리셋, **Obsidian 배경색 동기화(`Match Obsidian background`)**를 지원합니다.
-- **기기별 동기화 친화적 런타임** — macOS, Linux, Windows(`pywinpty`)용 Python PTY 백엔드를 사용하며, Python 경로는 기기별(`machineId`)로, 기본 셸은 OS별로 따로 저장됩니다.
-
----
+- **Obsidian 네이티브 통합**: 별도 툴바 없이 Obsidian 뷰 헤더와 `⋮` 메뉴에 들어갑니다. 실시간 탭 상태 점, 동적 탭 제목(`Terminal · <폴더>`), 탭 호버 상세 카드를 지원합니다.
+- **노트 → 터미널**: 뷰 헤더 아이콘, 명령 팔레트, 우클릭 메뉴(`file-menu` / `editor-menu`), 드래그 앤 드롭으로 셸 이스케이프된 노트 경로, 선택 영역, 전체 본문을 삽입합니다.
+- **터미널 → 노트 (`vault-terminal` 코드블록)**: 드래그 선택한 영역이나 최근 출력을 ANSI 색상과 들여쓰기 그대로 노트에 추가합니다. 캡처한 블록은 원클릭으로 원본 터미널 보기와 순수 텍스트 보기를 전환할 수 있습니다.
+- **클릭 가능한 `[[위키링크]]` & 파일 경로**: 출력된 `[[wikilink]]`는 Obsidian 테마의 `--link-color` / `--link-color-hover` 색상으로 실시간 강조되며 클릭 시 Obsidian에서 바로 열립니다. 볼트 외부 파일 경로는 OS 기본 앱으로 열립니다.
+- **폰트 & 테마**: Nerd Font 및 모노스페이스 폰트 1클릭 다운로드, 37종 기본 컬러 프리셋, Obsidian 배경색 동기화(`Match Obsidian background`)를 지원합니다.
+- **동기화를 고려한 기기별 런타임**: macOS, Linux, Windows(`pywinpty`)용 Python PTY 백엔드를 사용하며, Python 경로는 기기별(`machineId`)로, 기본 셸은 OS별로 따로 저장합니다.
 
 ## 단계별 사용법
 
@@ -50,8 +42,6 @@ Claude Code, Codex, Gemini CLI, Antigravity CLI 같은 전용 CLI 도구들은 �
 3. Vault Terminal에서 에이전트를 실행하고 노트 검색이나 요약을 요청합니다.
 4. 답변에 나온 위키링크가 Obsidian 링크 색상으로 강조됩니다. 클릭하면 해당 노트(또는 `.excalidraw` 다이어그램)가 바로 열리고, 일반 파일 경로(`out/chart.png`, `src/main.ts:42` 등)를 클릭하면 OS 기본 앱으로 열립니다.
 
----
-
 ### 2. 터미널 열기 & 상태 확인
 
 1. 왼쪽 리본의 **Terminal** 아이콘 클릭, 명령 팔레트(`Cmd/Ctrl+P`)에서 **Open Vault Terminal** 실행, 또는 파일 탐색기 폴더 우클릭 → **Open terminal here**를 선택합니다.
@@ -59,8 +49,6 @@ Claude Code, Codex, Gemini CLI, Antigravity CLI 같은 전용 CLI 도구들은 �
    - **깜박이는 초록 점**: 명령어나 AI 에이전트가 출력을 스트리밍 중입니다.
    - **주황 점**: 다른 노트를 보는 동안 백그라운드 터미널의 출력이 완료되었습니다 (해당 탭으로 돌아오면 자동으로 사라집니다).
 3. 터미널 탭에 마우스를 올리면 상태 요약 카드(**Status**, **Title**, **Path**, **Shell**, **Profile**)가 표시됩니다.
-
----
 
 ### 3. 노트 컨텍스트를 터미널로 보내기 (`Note → Terminal`)
 
@@ -73,20 +61,16 @@ Claude Code, Codex, Gemini CLI, Antigravity CLI 같은 전용 CLI 도구들은 �
 
 ![현재 노트 경로를 터미널에 넣고 명령을 실행한 뒤, 출력을 노트로 캡처해 원본 보기와 순수 텍스트 보기를 전환하는 화면](docs/screenshots/note-roundtrip.gif)
 
----
-
 ### 4. 터미널 출력을 노트로 캡처하기 (`Terminal → Note`)
 
-위 두 번째 영상 후반부에 나오는 흐름입니다.
+두 번째 영상 후반부에 나오는 흐름입니다.
 
 1. *(선택)* 터미널에서 원하는 줄을 드래그 선택합니다. 선택하지 않으면 최근 `N`줄을 캡처합니다(**설정 > General**에서 변경 가능).
 2. 뷰 헤더의 **Capture terminal output to note** (`file-plus-2` 아이콘)를 클릭합니다.
 3. 현재 활성 노트에 터미널 테마·폰트·ANSI 색상이 그대로 보존된 ```` ```vault-terminal ```` 코드블록이 추가됩니다.
 4. 코드블록 우측 상단에 마우스를 올려 다음 기능을 사용할 수 있습니다:
-   - **보기 전환** (`align-left` ↔ `terminal`): **원본 터미널 보기**와 **순수 텍스트 보기**(ANSI 제거 및 공통 여백 정리) 간 전환
+   - **보기 전환** (`align-left` ↔ `terminal`): 원본 터미널 보기와 순수 텍스트 보기(ANSI 제거 및 공통 여백 정리) 간 전환
    - **복사** (`copy`): 정리된 순수 텍스트를 클립보드에 복사
-
----
 
 ### 5. 폰트, 테마 & 프로필 커스터마이징
 
@@ -105,8 +89,6 @@ Claude Code, Codex, Gemini CLI, Antigravity CLI 같은 전용 CLI 도구들은 �
 - **레트로 / 자체 팔레트 (6)**: `amber`, `matrix`, `phosphor-blue`, `sakura`, `sunset`, `ocean2`
 
 </details>
-
----
 
 ## AI 에이전트 설정 (AGENTS.md)
 
@@ -137,8 +119,6 @@ This directory is an Obsidian Vault.
 
 > 첫 번째 항목이 핵심이며, 나머지는 선택적인 안전 규칙입니다.
 
----
-
 ## 명령어 & 단축키
 
 | 명령어 / 단축키 | 설명 |
@@ -151,8 +131,6 @@ This directory is an Obsidian Vault.
 | `Clear terminal` | 터미널 화면 지우기 (`⋮` 메뉴 또는 터미널 내 `Cmd/Ctrl + Shift + K`) |
 | `Cmd/Ctrl + F` (터미널 내부) | 터미널 내 검색창 토글 (`⋮` 메뉴에도 있음) |
 
----
-
 ## 설치
 
 > Obsidian 커뮤니티 플러그인 디렉토리에 등록 심사 중입니다.
@@ -161,13 +139,11 @@ This directory is an Obsidian Vault.
 
 1. 최신 릴리스에서 `main.js`, `styles.css`, `manifest.json` 3개 파일을 다운로드합니다 (또는 소스에서 직접 빌드).
 2. `<볼트폴더>/.obsidian/plugins/vault-terminal-for-ai/` 경로에 넣습니다.
-3. Obsidian을 재로드한 뒤 **설정 > 커뮤니티 플러그인**에서 **Vault Terminal**을 활성화합니다.
-
----
+3. Obsidian을 재시작한 뒤 **설정 > 커뮤니티 플러그인**에서 **Vault Terminal**을 활성화합니다.
 
 ## 런타임 설정 (Runtime Setup)
 
-Vault Terminal은 PTY 셸 세션을 생성하기 위해 가벼운 Python 헬퍼를 사용합니다.
+Vault Terminal은 PTY 셸 세션을 띄울 때 가벼운 Python 헬퍼를 씁니다.
 
 터미널을 시작할 수 없으면 **설정 > Vault Terminal > Runtime** 및 이 가이드를 여는 안내창이 표시됩니다.
 
@@ -231,8 +207,6 @@ Obsidian 내부가 아니라 **PowerShell**에서 실행하세요.
 4. Obsidian을 다시 엽니다.
 
 `py` 명령만 있는 구버전 Python(3.13 이하)을 사용하는 경우 **설정 > Vault Terminal > Runtime**의 **Python path**에 `py`를 입력하세요.
-
----
 
 ## 개발 (Development)
 
