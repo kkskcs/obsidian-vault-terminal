@@ -34,9 +34,7 @@ export function resolveObsidianLinkColorRgb(): [number, number, number] {
   if (typeof activeDocument === 'undefined' || !activeDocument.body) {
     return DEFAULT_LINK_RGB;
   }
-  const probe = activeDocument.createElement('span');
-  probe.className = 'vault-terminal-link-probe';
-  activeDocument.body.appendChild(probe);
+  const probe = activeDocument.body.createSpan({ cls: 'vault-terminal-link-probe' });
   const computed = getComputedStyle(probe).color;
   probe.remove();
   return parseCssColorToRgb(computed) ?? DEFAULT_LINK_RGB;

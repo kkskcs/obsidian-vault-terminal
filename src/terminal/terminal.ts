@@ -493,13 +493,10 @@ export class TerminalView extends ItemView {
 
     const inner = header.querySelector<HTMLElement>('.workspace-tab-header-inner');
     if (inner) {
-      const dot = inner.ownerDocument.createElement('span');
-      dot.className = 'vault-terminal-tab-dot';
+      const dot = inner.createSpan({ cls: 'vault-terminal-tab-dot' });
       const titleEl = inner.querySelector('.workspace-tab-header-inner-title');
       if (titleEl) {
         inner.insertBefore(dot, titleEl);
-      } else {
-        inner.appendChild(dot);
       }
       this.tabDotEl = dot;
     }
@@ -523,8 +520,7 @@ export class TerminalView extends ItemView {
   private showTabPopover(anchor: HTMLElement): void {
     this.hideTabPopover();
     const doc = anchor.ownerDocument;
-    const popover = doc.createElement('div');
-    popover.className = 'vault-terminal-tab-popover';
+    const popover = doc.body.createDiv({ cls: 'vault-terminal-tab-popover' });
 
     const statusLabel =
       this.tabActivityState === 'busy'
@@ -551,7 +547,6 @@ export class TerminalView extends ItemView {
     addRow('Shell', this.sessionShell || 'default');
     addRow('Profile', this.activeProfileName);
 
-    doc.body.appendChild(popover);
     const rect = anchor.getBoundingClientRect();
     const popRect = popover.getBoundingClientRect();
     const viewportWidth = doc.defaultView?.innerWidth ?? window.innerWidth;

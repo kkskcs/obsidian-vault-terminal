@@ -154,13 +154,6 @@ export function renderVaultTerminalCodeBlock(
       pre.addClass('is-plain');
       pre.removeClass('is-rendered');
       for (const k of Object.keys(vars)) pre.style.removeProperty(k);
-      pre.setCssProps({
-        'background-color': '',
-        color: '',
-        'font-family': '',
-        'font-size': '',
-        'line-height': '',
-      });
       code.textContent = cleanText;
       toggleBtn.empty();
       setIcon(toggleBtn, 'terminal');
@@ -168,15 +161,7 @@ export function renderVaultTerminalCodeBlock(
     } else {
       pre.removeClass('is-plain');
       pre.addClass('is-rendered');
-      const props: Record<string, string> = {
-        ...vars,
-        'background-color': vars['--vt-bg'],
-        color: vars['--vt-fg'],
-      };
-      if (vars['--vt-font-family']) props['font-family'] = vars['--vt-font-family'];
-      if (vars['--vt-font-size']) props['font-size'] = vars['--vt-font-size'];
-      if (vars['--vt-line-height']) props['line-height'] = vars['--vt-line-height'];
-      pre.setCssProps(props);
+      pre.setCssProps(vars);
 
       const parsed = new DOMParser().parseFromString(renderAnsiToHtml(source), 'text/html');
       code.replaceChildren(...Array.from(parsed.body.childNodes));

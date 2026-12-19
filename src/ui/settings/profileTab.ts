@@ -172,7 +172,8 @@ export function renderProfileTab(
             const names = Object.keys(cfg.profiles ?? {});
             const i = names.indexOf(name);
             [names[i - 1], names[i]] = [names[i], names[i - 1]];
-            const reordered = Object.fromEntries(names.map((n) => [n, cfg.profiles![n]]));
+            const reordered: NonNullable<typeof cfg.profiles> = {};
+            for (const n of names) reordered[n] = cfg.profiles![n];
             configManager.update({ profiles: reordered });
             await configManager.save();
             redisplay();
