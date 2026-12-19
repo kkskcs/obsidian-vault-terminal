@@ -59,7 +59,7 @@ export class TerminalView extends ItemView {
   private terminalScope: Scope;
   private scopeActive = false;
   private resizeObserver: ResizeObserver | null = null;
-  private resizeTimer: ReturnType<typeof setTimeout> | null = null;
+  private resizeTimer: number | null = null;
   private configManager: ConfigManager;
   /** Profile chosen explicitly for this tab. `null` means: follow the default profile. */
   private profileOverride: string | null = null;
@@ -75,7 +75,7 @@ export class TerminalView extends ItemView {
   private lastMarkdownView: MarkdownView | null = null;
   private moveWindowActionEl: HTMLElement;
   private initialCwd: string | null = null;
-  private activityTimer: ReturnType<typeof setTimeout> | null = null;
+  private activityTimer: number | null = null;
   private lastInputAt = 0;
   private tabActivityState: 'idle' | 'busy' | 'unread' = 'idle';
   private sessionCwd = '';
@@ -439,7 +439,7 @@ export class TerminalView extends ItemView {
       doc.addEventListener('dragover', onDocDragOver, true);
       doc.addEventListener('drop', onDocDrop, true);
     };
-    attachDragDocument(document);
+    attachDragDocument(activeDocument);
     attachDragDocument(this.viewDocument());
     this.registerEvent(
       this.app.workspace.on('window-open', (_workspaceWindow, win) => {
@@ -462,7 +462,7 @@ export class TerminalView extends ItemView {
   }
 
   async onClose(): Promise<void> {
-    if (this.activityTimer) clearTimeout(this.activityTimer);
+    if (this.activityTimer) window.clearTimeout(this.activityTimer);
     this.wikilinkHighlighter?.dispose();
     this.setTabActivityState('idle');
     this.tabHeaderCleanup?.();
@@ -471,7 +471,7 @@ export class TerminalView extends ItemView {
       this.app.keymap.popScope(this.terminalScope);
       this.scopeActive = false;
     }
-    if (this.resizeTimer) clearTimeout(this.resizeTimer);
+    if (this.resizeTimer) window.clearTimeout(this.resizeTimer);
     this.resizeObserver?.disconnect();
     this.ptyManager.kill();
     this.terminal?.dispose();
@@ -581,8 +581,8 @@ export class TerminalView extends ItemView {
       return;
     }
     this.setTabActivityState('busy');
-    if (this.activityTimer) clearTimeout(this.activityTimer);
-    this.activityTimer = setTimeout(() => {
+    if (this.activityTimer) window.clearTimeout(this.activityTimer);
+    this.activityTimer = window.setTimeout(() => {
       const isFocused =
         this.app.workspace.getMostRecentLeaf() === this.leaf ||
         (this.terminal?.textarea !== undefined && this.terminal.textarea === this.viewDocument().activeElement);
@@ -595,8 +595,8 @@ export class TerminalView extends ItemView {
   }
 
   private scheduleFitAndResizePty(): void {
-    if (this.resizeTimer) clearTimeout(this.resizeTimer);
-    this.resizeTimer = setTimeout(() => {
+    if (this.resizeTimer) window.clearTimeout(this.resizeTimer);
+    this.resizeTimer = window.setTimeout(() => {
       (this.viewDocument().defaultView ?? window).requestAnimationFrame(() => this.fitAndResizePty());
     }, 50);
   }
@@ -858,8 +858,12 @@ export class TerminalView extends ItemView {
     ).open();
   }
 
+  private isInPopoutWindow(): boolean {
+    return this.leaf.getRoot() !== this.app.workspace.rootSplit;
+  }
+
   private updateMoveWindowAction(): void {
-    const inPopout = this.viewDocument() !== document;
+    const inPopout = this.isInPopoutWindow();
     this.moveWindowActionEl.toggleClass('is-disabled', inPopout);
     this.moveWindowActionEl.setAttribute('aria-disabled', inPopout ? 'true' : 'false');
     this.moveWindowActionEl.setAttribute(
@@ -869,7 +873,7 @@ export class TerminalView extends ItemView {
   }
 
   private moveToNewWindow(): void {
-    if (this.viewDocument() !== document) return;
+    if (this.isInPopoutWindow()) return;
     try {
       this.app.workspace.moveLeafToPopout(this.leaf);
       this.updateMoveWindowAction();

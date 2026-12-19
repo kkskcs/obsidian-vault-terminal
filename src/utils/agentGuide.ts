@@ -10,7 +10,7 @@ const LINK_EXAMPLE: Record<WikilinkFormat, { base: string; how: string }> = {
  * Instruction block for the agent instruction file in the vault root (AGENTS.md, CLAUDE.md, ...).
  * Keep in sync with the snippet in README.md ("AI Agent Setup").
  */
-export function buildAgentGuide(format: WikilinkFormat, configDir = '.obsidian'): string {
+export function buildAgentGuide(format: WikilinkFormat, configDir: string): string {
   const { base, how } = LINK_EXAMPLE[format];
   const cleanConfigDir = configDir.replace(/\/+$/, '');
   return [

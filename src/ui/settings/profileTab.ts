@@ -58,7 +58,7 @@ export function renderProfileTab(
   const presetPaletteEl = addProfileSetting.controlEl.appendChild(buildPaletteSwatch(initTheme));
   presetPaletteEl.addClass('vault-terminal-palette-swatch-spaced');
 
-  addProfileSetting.controlEl.createEl('span', {
+  addProfileSetting.controlEl.createSpan({
     text: 'preset',
     cls: 'vault-terminal-settings-inline-label',
   });
@@ -142,7 +142,7 @@ export function renderProfileTab(
     const theme = profiles[name].theme;
     const isDefault = name === (config.defaultProfile ?? DEFAULT_PROFILE_NAME);
     const setting = new Setting(container).setName(name);
-    const starEl = document.createElement('span');
+    const starEl = createSpan();
     starEl.textContent = isDefault ? '★ ' : '☆ ';
     starEl.style.color = isDefault ? 'var(--color-yellow)' : 'var(--text-faint)';
 
@@ -152,7 +152,7 @@ export function renderProfileTab(
     setting.nameEl.addClass('vault-terminal-profile-setting-name');
     const nameText = setting.nameEl.childNodes[0];
     if (nameText) {
-      const bold = document.createElement('span');
+      const bold = createSpan();
       bold.className = 'vault-terminal-profile-name';
       bold.textContent = name;
       setting.nameEl.replaceChild(bold, nameText);
@@ -248,7 +248,7 @@ export function renderProfileTab(
         return b;
       });
 
-    setting.controlEl.createEl('span', { cls: 'vault-terminal-profile-expand-spacer' });
+    setting.controlEl.createSpan({ cls: 'vault-terminal-profile-expand-spacer' });
 
     let isOpen = false;
     setting.setDesc('');
@@ -268,10 +268,10 @@ export function renderProfileTab(
 }
 
 function buildPaletteSwatch(theme: ProfileTheme): HTMLElement {
-  const wrap = document.createElement('span');
+  const wrap = createSpan();
   wrap.className = 'vault-terminal-palette-swatch';
   for (const key of ANSI_PALETTE_KEYS) {
-    const cell = document.createElement('span');
+    const cell = createSpan();
     cell.className = 'vault-terminal-palette-swatch-cell';
     cell.style.background = theme[key] ?? '#888';
     wrap.appendChild(cell);
@@ -280,7 +280,7 @@ function buildPaletteSwatch(theme: ProfileTheme): HTMLElement {
 }
 
 function buildBgFgSwatch(theme: ProfileTheme): HTMLElement {
-  const el = document.createElement('span');
+  const el = createSpan();
   el.textContent = 'Aa';
   el.className = 'vault-terminal-bgfg-swatch';
   el.style.background = theme.background ?? '#1e1e1e';

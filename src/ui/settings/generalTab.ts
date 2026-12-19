@@ -327,8 +327,8 @@ function renderEnvSection(
 
   for (const [key, envVar] of entries) {
     const s = new Setting(customBody).setName(key);
-    s.nameEl.createEl('span', { text: ' = ', cls: 'vault-terminal-env-sep' });
-    s.nameEl.createEl('span', { text: envVar.value, cls: 'vault-terminal-env-val' });
+    s.nameEl.createSpan({ text: ' = ', cls: 'vault-terminal-env-sep' });
+    s.nameEl.createSpan({ text: envVar.value, cls: 'vault-terminal-env-val' });
     if (envVar.description) {
       s.setDesc(envVar.description);
     }
