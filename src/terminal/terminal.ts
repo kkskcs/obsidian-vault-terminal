@@ -79,6 +79,7 @@ export class TerminalView extends ItemView {
   private activityTimer: number | null = null;
   private lastInputAt = 0;
   private tabActivityState: 'idle' | 'busy' | 'unread' = 'idle';
+  private isTabActive = false;
   private sessionCwd = '';
   private sessionShell = '';
   private dynamicTitle = '';
@@ -314,7 +315,9 @@ export class TerminalView extends ItemView {
           this.lastMarkdownFile = leaf.view.file;
           this.lastMarkdownView = leaf.view;
         }
-        if (leaf === this.leaf && this.tabActivityState === 'unread') {
+        const isActive = leaf === this.leaf;
+        this.syncTabDotActive(isActive);
+        if (isActive && this.tabActivityState === 'unread') {
           this.setTabActivityState('idle');
         }
       }),
@@ -323,11 +326,13 @@ export class TerminalView extends ItemView {
     this.registerEvent(
       this.app.workspace.on('layout-change', () => {
         this.updateMoveWindowAction();
+        this.syncTabDotActive(this.isTerminalActive());
       }),
     );
 
     if (this.terminal.textarea) {
       this.terminal.textarea.addEventListener('focus', () => {
+        this.syncTabDotActive(true);
         if (this.tabActivityState === 'unread') {
           this.setTabActivityState('idle');
         }
@@ -337,6 +342,10 @@ export class TerminalView extends ItemView {
         }
       });
       this.terminal.textarea.addEventListener('blur', () => {
+        this.syncTabDotActive(
+          this.app.workspace.getActiveViewOfType(TerminalView) === this ||
+            this.app.workspace.getMostRecentLeaf() === this.leaf,
+        );
         if (this.scopeActive) {
           this.app.keymap.popScope(this.terminalScope);
           this.scopeActive = false;
@@ -520,6 +529,7 @@ export class TerminalView extends ItemView {
       this.tabHeaderCleanup = null;
     };
     this.setTabActivityState(this.tabActivityState);
+    this.syncTabDotActive(this.isTerminalActive());
   }
 
   private showTabPopover(anchor: HTMLElement): void {
@@ -539,6 +549,7 @@ export class TerminalView extends ItemView {
       const val = row.createSpan({ cls: 'vault-terminal-tab-popover-val' });
       if (dotState) {
         const dot = val.createSpan({ cls: 'vault-terminal-tab-dot' });
+        dot.toggleClass('is-active', this.isTabActive);
         if (dotState === 'busy') dot.addClass('is-busy');
         else if (dotState === 'unread') dot.addClass('is-unread');
         else dot.addClass('is-idle');
@@ -566,10 +577,27 @@ export class TerminalView extends ItemView {
     this.tabPopoverEl = null;
   }
 
+  private isTerminalActive(): boolean {
+    return (
+      this.app.workspace.getActiveViewOfType(TerminalView) === this ||
+      this.app.workspace.getMostRecentLeaf() === this.leaf ||
+      (this.terminal?.textarea !== undefined &&
+        this.terminal.textarea === this.viewDocument().activeElement)
+    );
+  }
+
+  private syncTabDotActive(active: boolean): void {
+    this.isTabActive = active;
+    this.tabDotEl?.toggleClass('is-active', active);
+    const header = getLeafTabHeaderEl(this.leaf);
+    header?.toggleClass('is-vt-active', active);
+  }
+
   private setTabActivityState(state: 'idle' | 'busy' | 'unread'): void {
     this.tabActivityState = state;
     this.tabDotEl?.toggleClass('is-busy', state === 'busy');
     this.tabDotEl?.toggleClass('is-unread', state === 'unread');
+    this.tabDotEl?.toggleClass('is-idle', state === 'idle');
     const header = getLeafTabHeaderEl(this.leaf);
     if (!header) return;
     header.toggleClass('is-vt-busy', state === 'busy');
@@ -580,12 +608,12 @@ export class TerminalView extends ItemView {
     if (Date.now() - this.lastInputAt < 120 && data.length <= 8) {
       return;
     }
+    this.syncTabDotActive(this.isTerminalActive());
     this.setTabActivityState('busy');
     if (this.activityTimer) window.clearTimeout(this.activityTimer);
     this.activityTimer = window.setTimeout(() => {
-      const isFocused =
-        this.app.workspace.getMostRecentLeaf() === this.leaf ||
-        (this.terminal?.textarea !== undefined && this.terminal.textarea === this.viewDocument().activeElement);
+      const isFocused = this.isTerminalActive();
+      this.syncTabDotActive(isFocused);
       this.setTabActivityState(isFocused ? 'idle' : 'unread');
     }, 1500);
   }
