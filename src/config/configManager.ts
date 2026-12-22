@@ -183,6 +183,7 @@ export function flattenEnvVars(env?: Record<string, EnvVarEntry>): Record<string
 
 export interface TerminalOptions {
   fontFamily?: string;
+  fallbackFontFamily?: string;
   fontSize?: number;
   lineHeight?: number;
   cursorStyle?: 'block' | 'underline' | 'bar';

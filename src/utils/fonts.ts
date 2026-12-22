@@ -3,7 +3,7 @@ import { requestUrl } from 'obsidian';
 import * as path from 'path';
 
 export interface FontFaceFile {
-  weight: '400' | '700';
+  weight: string;
   filename: string;
   url: string;
 }
@@ -143,6 +143,210 @@ export const DOWNLOADABLE_FONTS: readonly DownloadableFontDef[] = [
       },
     ],
   },
+  {
+    id: 'd2coding',
+    label: 'D2Coding (Korean)',
+    fontFamily: 'D2Coding',
+    description: 'NAVER D2Coding monospace for Korean & English',
+    files: [
+      {
+        weight: '400',
+        filename: 'D2Coding.woff',
+        url: 'https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_three@1.0/D2Coding.woff',
+      },
+    ],
+  },
+  {
+    id: 'iosevka-nf',
+    label: 'Iosevka Nerd Font',
+    fontFamily: 'Iosevka Nerd Font Mono',
+    description: 'Narrow monospace with Nerd Font icons',
+    files: [
+      {
+        weight: '400',
+        filename: 'IosevkaNerdFontMono-Regular.ttf',
+        url: 'https://raw.githubusercontent.com/ryanoasis/nerd-fonts/v3.3.0/patched-fonts/Iosevka/IosevkaNerdFontMono-Regular.ttf',
+      },
+      {
+        weight: '700',
+        filename: 'IosevkaNerdFontMono-Bold.ttf',
+        url: 'https://raw.githubusercontent.com/ryanoasis/nerd-fonts/v3.3.0/patched-fonts/Iosevka/IosevkaNerdFontMono-Bold.ttf',
+      },
+    ],
+  },
+  {
+    id: 'victor-mono-nf',
+    label: 'Victor Mono Nerd Font',
+    fontFamily: 'VictorMono Nerd Font Mono',
+    description: 'Crisp narrow monospace with Nerd Font icons',
+    files: [
+      {
+        weight: '400',
+        filename: 'VictorMonoNerdFontMono-Regular.ttf',
+        url: 'https://raw.githubusercontent.com/ryanoasis/nerd-fonts/v3.3.0/patched-fonts/VictorMono/Regular/VictorMonoNerdFontMono-Regular.ttf',
+      },
+      {
+        weight: '700',
+        filename: 'VictorMonoNerdFontMono-Bold.ttf',
+        url: 'https://raw.githubusercontent.com/ryanoasis/nerd-fonts/v3.3.0/patched-fonts/VictorMono/Bold/VictorMonoNerdFontMono-Bold.ttf',
+      },
+    ],
+  },
+  {
+    id: 'geist-mono',
+    label: 'Geist Mono',
+    fontFamily: 'Geist Mono',
+    description: 'Vercel Geist Mono developer font',
+    files: [
+      {
+        weight: '400',
+        filename: 'GeistMono-Regular.woff2',
+        url: 'https://raw.githubusercontent.com/vercel/geist-font/main/packages/next/dist/fonts/geist-mono/GeistMono-Regular.woff2',
+      },
+      {
+        weight: '700',
+        filename: 'GeistMono-Bold.woff2',
+        url: 'https://raw.githubusercontent.com/vercel/geist-font/main/packages/next/dist/fonts/geist-mono/GeistMono-Bold.woff2',
+      },
+    ],
+  },
+  {
+    id: '3270-nf',
+    label: '3270 Nerd Font (Retro)',
+    fontFamily: '3270 Nerd Font Mono',
+    description: 'IBM 3270 mainframe terminal font',
+    files: [
+      {
+        weight: '400',
+        filename: '3270NerdFontMono-Regular.ttf',
+        url: 'https://raw.githubusercontent.com/ryanoasis/nerd-fonts/v3.3.0/patched-fonts/3270/Regular/3270NerdFontMono-Regular.ttf',
+      },
+    ],
+  },
+  {
+    id: 'terminess-nf',
+    label: 'Terminess Nerd Font (Pixel)',
+    fontFamily: 'Terminess Nerd Font Mono',
+    description: 'Classic Terminus bitmap-style terminal font',
+    files: [
+      {
+        weight: '400',
+        filename: 'TerminessNerdFontMono-Regular.ttf',
+        url: 'https://raw.githubusercontent.com/ryanoasis/nerd-fonts/v3.3.0/patched-fonts/Terminus/TerminessNerdFontMono-Regular.ttf',
+      },
+      {
+        weight: '700',
+        filename: 'TerminessNerdFontMono-Bold.ttf',
+        url: 'https://raw.githubusercontent.com/ryanoasis/nerd-fonts/v3.3.0/patched-fonts/Terminus/TerminessNerdFontMono-Bold.ttf',
+      },
+    ],
+  },
+  {
+    id: 'fantasque-sans-mono-nf',
+    label: 'Fantasque Sans Mono NF',
+    fontFamily: 'FantasqueSansM Nerd Font Mono',
+    description: 'Playful curved monospace with Nerd Font icons',
+    files: [
+      {
+        weight: '400',
+        filename: 'FantasqueSansMNerdFontMono-Regular.ttf',
+        url: 'https://raw.githubusercontent.com/ryanoasis/nerd-fonts/v3.3.0/patched-fonts/FantasqueSansMono/Regular/FantasqueSansMNerdFontMono-Regular.ttf',
+      },
+      {
+        weight: '700',
+        filename: 'FantasqueSansMNerdFontMono-Bold.ttf',
+        url: 'https://raw.githubusercontent.com/ryanoasis/nerd-fonts/v3.3.0/patched-fonts/FantasqueSansMono/Bold/FantasqueSansMNerdFontMono-Bold.ttf',
+      },
+    ],
+  },
+  {
+    id: 'galmuri11',
+    label: 'Galmuri11 (Korean Pixel)',
+    fontFamily: 'Galmuri11',
+    description: 'Retro Korean pixel font (pairs well with Terminess / 3270)',
+    files: [
+      {
+        weight: '400',
+        filename: 'Galmuri11.woff2',
+        url: 'https://raw.githubusercontent.com/quiple/galmuri/main/dist/Galmuri11.woff2',
+      },
+      {
+        weight: '700',
+        filename: 'Galmuri11-Bold.woff2',
+        url: 'https://raw.githubusercontent.com/quiple/galmuri/main/dist/Galmuri11-Bold.woff2',
+      },
+    ],
+  },
+  {
+    id: 'noto-sans-mono',
+    label: 'Noto Sans Mono',
+    fontFamily: 'Noto Sans Mono',
+    description: 'Google Noto Sans Mono (Latin, Cyrillic, Greek, Vietnamese)',
+    files: [
+      {
+        weight: '400 700',
+        filename: 'NotoSansMono-Variable.ttf',
+        url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/notosansmono/NotoSansMono%5Bwdth%2Cwght%5D.ttf',
+      },
+    ],
+  },
+  {
+    id: 'biz-udgothic',
+    label: 'BIZ UDGothic (Japanese)',
+    fontFamily: 'BIZ UDGothic',
+    description: 'Morisawa BIZ UDGothic monospace for Japanese',
+    files: [
+      {
+        weight: '400',
+        filename: 'BIZUDGothic-Regular.ttf',
+        url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/bizudgothic/BIZUDGothic-Regular.ttf',
+      },
+      {
+        weight: '700',
+        filename: 'BIZUDGothic-Bold.ttf',
+        url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/bizudgothic/BIZUDGothic-Bold.ttf',
+      },
+    ],
+  },
+  {
+    id: 'noto-sans-mono-cjk-sc',
+    label: 'Noto Sans Mono CJK SC (Chinese)',
+    fontFamily: 'Noto Sans Mono CJK SC',
+    description: 'Simplified Chinese CJK monospace (~16 MB)',
+    files: [
+      {
+        weight: '400',
+        filename: 'NotoSansMonoCJKsc-Regular.otf',
+        url: 'https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/Mono/NotoSansMonoCJKsc-Regular.otf',
+      },
+    ],
+  },
+  {
+    id: 'noto-sans-mono-cjk-tc',
+    label: 'Noto Sans Mono CJK TC (Chinese)',
+    fontFamily: 'Noto Sans Mono CJK TC',
+    description: 'Traditional Chinese CJK monospace (~16 MB)',
+    files: [
+      {
+        weight: '400',
+        filename: 'NotoSansMonoCJKtc-Regular.otf',
+        url: 'https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/Mono/NotoSansMonoCJKtc-Regular.otf',
+      },
+    ],
+  },
+  {
+    id: 'noto-sans-arabic',
+    label: 'Noto Sans Arabic',
+    fontFamily: 'Noto Sans Arabic',
+    description: 'Google Noto Sans Arabic fallback font',
+    files: [
+      {
+        weight: '400 700',
+        filename: 'NotoSansArabic-Variable.ttf',
+        url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/notosansarabic/NotoSansArabic%5Bwdth%2Cwght%5D.ttf',
+      },
+    ],
+  },
 ];
 
 // Fonts are registered per document: a popout window has its own FontFaceSet.
@@ -255,6 +459,24 @@ export async function ensureFontLoaded(
   return true;
 }
 
+export async function ensureFontsLoaded(
+  pluginDir: string,
+  fontFamilies: ReadonlyArray<string | undefined>,
+  doc: Document | undefined = typeof activeDocument !== 'undefined' ? activeDocument : undefined,
+): Promise<boolean> {
+  let loadedAny = false;
+  const seen = new Set<string>();
+  for (const raw of fontFamilies) {
+    const family = raw?.trim();
+    if (!family || seen.has(family)) continue;
+    seen.add(family);
+    if (await ensureFontLoaded(pluginDir, family, doc)) {
+      loadedAny = true;
+    }
+  }
+  return loadedAny;
+}
+
 export function sanitizeFontFamilyList(raw: string): string | undefined {
   const tokens: string[] = [];
   for (const part of raw.split(',')) {
@@ -272,23 +494,51 @@ export function sanitizeFontFamilyList(raw: string): string | undefined {
   return tokens.length > 0 ? tokens.join(', ') : undefined;
 }
 
+function quoteFontToken(name: string): string {
+  const alreadyQuoted =
+    (name.startsWith('"') && name.endsWith('"')) ||
+    (name.startsWith("'") && name.endsWith("'"));
+  return /\s/.test(name) && !alreadyQuoted ? `"${name}"` : name;
+}
+
+function insertBeforeTrailingMonospace(list: string, token: string): string {
+  const parts = list.split(',').map((p) => p.trim()).filter(Boolean);
+  const last = parts[parts.length - 1];
+  if (last && last.toLowerCase() === 'monospace') {
+    return [...parts.slice(0, -1), token, last].join(', ');
+  }
+  return [...parts, token, 'monospace'].join(', ');
+}
+
 export function formatTerminalFontFamily(
   fontFamily: string | undefined,
   obsidianFallback?: string,
+  fallbackFontFamily?: string,
 ): string | undefined {
   const sanitizedFallback = sanitizeFontFamilyList(obsidianFallback ?? '');
-  const trimmed = fontFamily?.trim() ?? '';
-  if (!trimmed) {
-    return sanitizedFallback;
+  const primary = fontFamily?.trim() ?? '';
+  const rawFallback = fallbackFontFamily?.trim() ?? '';
+  const fallback = rawFallback && rawFallback !== primary ? rawFallback : '';
+  const formattedFallback = fallback ? (fallback.includes(',') ? sanitizeFontFamilyList(fallback) : quoteFontToken(fallback)) : undefined;
+
+  if (!primary) {
+    if (!formattedFallback) return sanitizedFallback;
+    return sanitizedFallback
+      ? insertBeforeTrailingMonospace(sanitizedFallback, formattedFallback)
+      : `${formattedFallback}, monospace`;
   }
-  if (trimmed.includes(',')) {
-    return sanitizeFontFamilyList(trimmed);
+
+  if (primary.includes(',')) {
+    const sanitizedPrimary = sanitizeFontFamilyList(primary);
+    if (!sanitizedPrimary) {
+      return formattedFallback ? `${formattedFallback}, ${sanitizedFallback ?? 'monospace'}` : sanitizedFallback;
+    }
+    return formattedFallback ? insertBeforeTrailingMonospace(sanitizedPrimary, formattedFallback) : sanitizedPrimary;
   }
-  const alreadyQuoted =
-    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
-    (trimmed.startsWith("'") && trimmed.endsWith("'"));
-  const quoted = /\s/.test(trimmed) && !alreadyQuoted ? `"${trimmed}"` : trimmed;
-  return `${quoted}, ${sanitizedFallback ?? 'monospace'}`;
+
+  const quotedPrimary = quoteFontToken(primary);
+  const chain = [quotedPrimary, ...(formattedFallback ? [formattedFallback] : []), sanitizedFallback ?? 'monospace'];
+  return chain.join(', ');
 }
 
 export function resolveObsidianMonospaceFont(): string | undefined {

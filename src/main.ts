@@ -4,7 +4,7 @@ import { ConfigManager } from './config/configManager';
 import { renderVaultTerminalCodeBlock } from './terminal/codeBlockRenderer';
 import { TERMINAL_VIEW_TYPE, TerminalView } from './terminal/terminal';
 import { VaultTerminalSettingTab } from './ui/settingsTab';
-import { ensureFontLoaded } from './utils/fonts';
+import { ensureFontsLoaded } from './utils/fonts';
 import {
   createLeafInTabGroup,
   openPluginSettingsTab,
@@ -31,7 +31,8 @@ export default class VaultTerminalPlugin extends Plugin {
 
     this.configManager = new ConfigManager(this.app, this);
     await this.configManager.load();
-    void ensureFontLoaded(pluginDir, this.configManager.get().terminalOptions?.fontFamily);
+    const initTermOpts = this.configManager.get().terminalOptions;
+    void ensureFontsLoaded(pluginDir, [initTermOpts?.fontFamily, initTermOpts?.fallbackFontFamily]);
 
     this.registerView(
       TERMINAL_VIEW_TYPE,

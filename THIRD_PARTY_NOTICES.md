@@ -87,5 +87,9 @@ The presets `amber`, `matrix`, `phosphor-blue`, `sakura`, `sunset`, and `ocean2`
 
 - **`pywinpty`** (MIT): installed by the user on Windows with `pip`. https://pypi.org/project/pywinpty/
 - **Fonts** are **not** shipped with the plugin. When you pick one in **Settings > Vault Terminal > General**, it is downloaded from the upstream repositories below and stored in the plugin folder. Each font stays under its own license; check the upstream repository for the exact terms.
-  - Nerd Fonts patched fonts (JetBrains Mono, Fira Code, Cascadia Code / Caskaydia Cove, Meslo LG S, Hack): https://github.com/ryanoasis/nerd-fonts
-  - IBM Plex Mono, Nanum Gothic Coding: https://github.com/google/fonts
+  - Nerd Fonts patched fonts (JetBrains Mono, Fira Code, Cascadia Code / Caskaydia Cove, Meslo LG S, Hack, Iosevka, Victor Mono, 3270, Terminess, Fantasque Sans Mono): https://github.com/ryanoasis/nerd-fonts
+  - IBM Plex Mono, Nanum Gothic Coding, Noto Sans Mono, BIZ UDGothic, Noto Sans Arabic: https://github.com/google/fonts
+  - Noto Sans Mono CJK SC / TC (SIL OFL 1.1): https://github.com/notofonts/noto-cjk
+  - Geist Mono (SIL OFL 1.1): https://github.com/vercel/geist-font
+  - D2Coding (SIL OFL 1.1): https://github.com/naver/d2codingfont
+  - Galmuri11 (SIL OFL 1.1): https://github.com/quiple/galmuri

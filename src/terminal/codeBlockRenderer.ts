@@ -131,7 +131,11 @@ export function renderVaultTerminalCodeBlock(
     PREDEFINED_PROFILES[DEFAULT_PROFILE_NAME];
 
   const opts = cfg.terminalOptions ?? {};
-  const fontFamily = formatTerminalFontFamily(opts.fontFamily, resolveObsidianMonospaceFont());
+  const fontFamily = formatTerminalFontFamily(
+    opts.fontFamily,
+    resolveObsidianMonospaceFont(),
+    opts.fallbackFontFamily,
+  );
   const vars = buildThemeCssVars(profile.theme, {
     matchObsidianBackground: profile.matchObsidianBackground,
     fontFamily,

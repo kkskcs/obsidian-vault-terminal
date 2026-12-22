@@ -29,7 +29,7 @@ import {
   updateLeafHeader,
 } from '../utils/obsidianInternals';
 import {
-  ensureFontLoaded,
+  ensureFontsLoaded,
   formatTerminalFontFamily,
   resolveObsidianMonospaceFont,
 } from '../utils/fonts';
@@ -211,7 +211,11 @@ export class TerminalView extends ItemView {
     this.searchAddon = new SearchAddon();
     const unicode11 = new Unicode11Addon();
     const opts = this.configManager.get().terminalOptions ?? {};
-    await ensureFontLoaded(this.pluginDir, opts.fontFamily, this.viewDocument());
+    await ensureFontsLoaded(
+      this.pluginDir,
+      [opts.fontFamily, opts.fallbackFontFamily],
+      this.viewDocument(),
+    );
     const initConfig = this.configManager.get();
     const profile = initConfig.profiles?.[this.activeProfileName] ?? PREDEFINED_PROFILES[this.activeProfileName];
     const obsidianBg = this.obsidianBackground();
@@ -269,7 +273,11 @@ export class TerminalView extends ItemView {
         if (!this.terminal) return;
         const cfg = this.configManager.get();
         const o = cfg.terminalOptions ?? {};
-        await ensureFontLoaded(this.pluginDir, o.fontFamily, this.viewDocument());
+        await ensureFontsLoaded(
+          this.pluginDir,
+          [o.fontFamily, o.fallbackFontFamily],
+          this.viewDocument(),
+        );
         const p =
           cfg.profiles?.[this.activeProfileName] ??
           cfg.profiles?.[cfg.defaultProfile ?? DEFAULT_PROFILE_NAME];
@@ -642,8 +650,8 @@ export class TerminalView extends ItemView {
 
   /** Popout windows have their own FontFaceSet, so downloaded fonts must be registered there too. */
   private async refreshFontsForDocument(doc: Document): Promise<void> {
-    const family = this.configManager.get().terminalOptions?.fontFamily;
-    const loaded = await ensureFontLoaded(this.pluginDir, family, doc);
+    const opts = this.configManager.get().terminalOptions;
+    const loaded = await ensureFontsLoaded(this.pluginDir, [opts?.fontFamily, opts?.fallbackFontFamily], doc);
     if (!loaded || !this.terminal || this.viewDocument() !== doc) return;
     this.webglAddon?.clearTextureAtlas?.();
     this.terminal.clearTextureAtlas?.();
@@ -660,8 +668,14 @@ export class TerminalView extends ItemView {
   }
 
   private resolvedFontFamily(): string {
-    const cfg = this.configManager.get();
-    return formatTerminalFontFamily(cfg.terminalOptions?.fontFamily, resolveObsidianMonospaceFont()) ?? 'monospace';
+    const opts = this.configManager.get().terminalOptions;
+    return (
+      formatTerminalFontFamily(
+        opts?.fontFamily,
+        resolveObsidianMonospaceFont(),
+        opts?.fallbackFontFamily,
+      ) ?? 'monospace'
+    );
   }
 
   private resolvedFontSize(): number {

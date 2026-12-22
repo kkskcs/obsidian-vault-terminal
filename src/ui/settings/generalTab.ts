@@ -58,81 +58,110 @@ function renderTerminalOptions(
       return dd;
     });
 
-  const currentFont = opts.fontFamily ?? '';
-  const selectedCatalogFont = findDownloadableFontByFamily(currentFont);
-  const fontSetting = new Setting(container)
-    .setName('Font')
-    .setDesc('Use Obsidian monospace font or download a bundled terminal font.')
-    .addDropdown((dd) => {
-      dd.addOption('', '⚙ System / Obsidian default');
-      for (const font of DOWNLOADABLE_FONTS) {
-        const suffix = isFontDownloaded(pluginDir, font) ? '(Downloaded)' : '(Download)';
-        dd.addOption(font.fontFamily, `${font.label} ${suffix}`);
-      }
-      if (currentFont && !selectedCatalogFont) {
-        dd.addOption(currentFont, `${currentFont} (Custom)`);
-      }
-      dd.setValue(currentFont).onChange(async (selectedFamily) => {
-        if (!selectedFamily) {
+  const renderFontDropdown = (spec: {
+    name: string;
+    desc: string;
+    emptyLabel: string;
+    field: 'fontFamily' | 'fallbackFontFamily';
+  }) => {
+    const currentFont = opts[spec.field] ?? '';
+    const selectedCatalogFont = findDownloadableFontByFamily(currentFont);
+    const fontSetting = new Setting(container)
+      .setName(spec.name)
+      .setDesc(spec.desc)
+      .addDropdown((dd) => {
+        dd.addOption('', spec.emptyLabel);
+        for (const font of DOWNLOADABLE_FONTS) {
+          const suffix = isFontDownloaded(pluginDir, font) ? '(Downloaded)' : '(Download)';
+          dd.addOption(font.fontFamily, `${font.label} ${suffix}`);
+        }
+        if (currentFont && !selectedCatalogFont) {
+          dd.addOption(currentFont, `${currentFont} (Custom)`);
+        }
+        dd.setValue(currentFont).onChange(async (selectedFamily) => {
+          if (!selectedFamily) {
+            configManager.update({
+              terminalOptions: { ...configManager.get().terminalOptions, [spec.field]: '' },
+            });
+            await configManager.save();
+            redisplay();
+            return;
+          }
+
+          const font = findDownloadableFontByFamily(selectedFamily);
+          if (font && !isFontDownloaded(pluginDir, font)) {
+            dd.setDisabled(true);
+            new Notice(`Downloading ${font.label}...`);
+            try {
+              await downloadFont(pluginDir, font);
+              await ensureFontLoaded(pluginDir, font.fontFamily);
+              configManager.update({
+                terminalOptions: {
+                  ...configManager.get().terminalOptions,
+                  [spec.field]: font.fontFamily,
+                },
+              });
+              await configManager.save();
+              new Notice(`${font.label} ready.`);
+              redisplay();
+            } catch (error) {
+              console.error(`Failed to download font ${font.label}`, error);
+              new Notice(`Failed to download ${font.label}.`);
+              dd.setValue(configManager.get().terminalOptions?.[spec.field] ?? '');
+              dd.setDisabled(false);
+            }
+            return;
+          }
+
+          await ensureFontLoaded(pluginDir, selectedFamily);
           configManager.update({
-            terminalOptions: { ...configManager.get().terminalOptions, fontFamily: '' },
+            terminalOptions: { ...configManager.get().terminalOptions, [spec.field]: selectedFamily },
           });
           await configManager.save();
           redisplay();
-          return;
-        }
+        });
+        return dd;
+      });
 
-        const font = findDownloadableFontByFamily(selectedFamily);
-        if (font && !isFontDownloaded(pluginDir, font)) {
-          dd.setDisabled(true);
-          new Notice(`Downloading ${font.label}...`);
-          try {
-            await downloadFont(pluginDir, font);
-            await ensureFontLoaded(pluginDir, font.fontFamily);
+    if (selectedCatalogFont && isFontDownloaded(pluginDir, selectedCatalogFont)) {
+      fontSetting.addExtraButton((b) =>
+        b
+          .setIcon('trash')
+          .setTooltip('Remove downloaded font')
+          .onClick(async () => {
+            await removeDownloadedFont(pluginDir, selectedCatalogFont.id);
+            const cur = configManager.get().terminalOptions;
             configManager.update({
               terminalOptions: {
-                ...configManager.get().terminalOptions,
-                fontFamily: font.fontFamily,
+                ...cur,
+                fontFamily: cur?.fontFamily === selectedCatalogFont.fontFamily ? '' : cur?.fontFamily,
+                fallbackFontFamily:
+                  cur?.fallbackFontFamily === selectedCatalogFont.fontFamily
+                    ? ''
+                    : cur?.fallbackFontFamily,
               },
             });
             await configManager.save();
-            new Notice(`${font.label} ready.`);
+            new Notice(`Removed ${selectedCatalogFont.label}.`);
             redisplay();
-          } catch (error) {
-            console.error(`Failed to download font ${font.label}`, error);
-            new Notice(`Failed to download ${font.label}.`);
-            dd.setValue(configManager.get().terminalOptions?.fontFamily ?? '');
-            dd.setDisabled(false);
-          }
-          return;
-        }
+          }),
+      );
+    }
+  };
 
-        await ensureFontLoaded(pluginDir, selectedFamily);
-        configManager.update({
-          terminalOptions: { ...configManager.get().terminalOptions, fontFamily: selectedFamily },
-        });
-        await configManager.save();
-        redisplay();
-      });
-      return dd;
-    });
+  renderFontDropdown({
+    name: 'Font',
+    desc: 'Use Obsidian monospace font or download a bundled terminal font.',
+    emptyLabel: '⚙ System / Obsidian default',
+    field: 'fontFamily',
+  });
 
-  if (selectedCatalogFont && isFontDownloaded(pluginDir, selectedCatalogFont)) {
-    fontSetting.addExtraButton((b) =>
-      b
-        .setIcon('trash')
-        .setTooltip('Remove downloaded font')
-        .onClick(async () => {
-          await removeDownloadedFont(pluginDir, selectedCatalogFont.id);
-          configManager.update({
-            terminalOptions: { ...configManager.get().terminalOptions, fontFamily: '' },
-          });
-          await configManager.save();
-          new Notice(`Removed ${selectedCatalogFont.label}.`);
-          redisplay();
-        }),
-    );
-  }
+  renderFontDropdown({
+    name: 'Fallback font',
+    desc: 'Secondary font for characters not covered by the primary font (such as Korean or CJK glyphs).',
+    emptyLabel: 'None',
+    field: 'fallbackFontFamily',
+  });
 
   new Setting(container)
     .setName('Font size')
