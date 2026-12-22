@@ -4,7 +4,7 @@
 
 An embedded terminal for Obsidian that connects your notes directly to your CLI.
 
-[![Obsidian 0.15.4+](https://img.shields.io/badge/Obsidian-0.15.4%2B-7c3aed?logo=obsidian&logoColor=white)](https://obsidian.md)
+[![Obsidian 1.8.7+](https://img.shields.io/badge/Obsidian-1.8.7%2B-7c3aed?logo=obsidian&logoColor=white)](https://obsidian.md)
 [![Platform](https://img.shields.io/badge/Desktop-macOS%20%7C%20Linux%20%7C%20Windows-2563eb)](#runtime-setup)
 [![License: MIT](https://img.shields.io/badge/License-MIT-16a34a)](./LICENSE)
 
@@ -28,7 +28,7 @@ When using AI with Obsidian, running an AI CLI directly in a real terminal and c
 - **Note → Terminal**: Insert the current note path (shell-escaped), selected text, or full note content via view header icons, Command Palette, right-click context menus (`file-menu` / `editor-menu`), or drag and drop.
 - **Terminal → Note (`vault-terminal` codeblocks)**: Capture a drag-selected region or recent lines into your active note with exact ANSI colors and indentation preserved, and toggle any captured block between **Original Terminal View** and **Clean Plain Text View** with one click.
 - **Clickable `[[wikilinks]]` & file paths**: `[[wikilink]]` outputs are highlighted live using your Obsidian theme's `--link-color` / `--link-color-hover` and open directly in Obsidian; existing local file paths open in your OS default app.
-- **Fonts & themes**: One-click downloadable Nerd Fonts and monospace fonts, 37 built-in color profiles, and `Match Obsidian background` sync.
+- **Fonts & themes**: One-click downloadable Nerd Fonts, monospace, and CJK fonts (20 total) with fallback font pairing, 37 built-in color profiles, and `Match Obsidian background` sync.
 - **Cross-platform runtime**: Python PTY backend for macOS, Linux, and Windows (`pywinpty`), with per-device Python paths (`machineId`) and per-OS shell overrides.
 
 ## Step-by-Step Usage
@@ -46,7 +46,9 @@ This is the flow in the demo above: ask an agent to search your vault, then jump
 
 1. Click the **Terminal** icon in the left ribbon, run **Open Vault Terminal** from the Command Palette (`Cmd/Ctrl+P`), or right-click any folder in the File Explorer and choose **Open terminal here**.
 2. Watch the tab header for live status at a glance:
-   - **Pulsing green dot**: Command or AI agent is actively streaming output.
+   - **Green dot**: Active terminal tab (steady).
+   - **Gray dot**: Inactive idle tab.
+   - **Pulsing amber dot**: Background terminal is actively streaming output.
    - **Steady amber dot**: Background terminal finished outputting while you were viewing another note (clears automatically when you return).
 3. Hover over the terminal tab to inspect a quick status card (**Status**, **Title**, **Path**, **Shell**, **Profile**).
 
@@ -74,7 +76,7 @@ The second half of the recording above shows this flow.
 
 ### 5. Customize Fonts, Themes & Profiles
 
-1. Open **Settings > Vault Terminal > General** to pick **System / Obsidian default** or download a bundled monospace / Nerd Font (JetBrains Mono NF, Fira Code NF, CaskaydiaCove NF, MesloLGS NF, Hack NF, IBM Plex Mono, Nanum Gothic Coding) with one click.
+1. Open **Settings > Vault Terminal > General** to pick **System / Obsidian default** or download any of the 20 bundled monospace, Nerd Font, and CJK fonts (including JetBrains Mono NF, Fira Code NF, CaskaydiaCove NF, MesloLGS NF, Hack NF, Iosevka NF, Victor Mono NF, IBM Plex Mono, Geist Mono, D2Coding, Nanum Gothic Coding, Galmuri11, Noto Sans Mono, BIZ UDGothic, Noto Sans Mono CJK SC/TC, and more) with one click. You can also set a **Fallback font** (for example pairing `JetBrains Mono Nerd Font` with `D2Coding` or `Nanum Gothic Coding`, or `Terminess Nerd Font` with `Galmuri11`) for glyphs not covered by your primary font.
 2. Open **Settings > Vault Terminal > Profile** to choose from 37 presets, customize ANSI 16 colors, or toggle **Match Obsidian background**.
 3. Switch the profile of a single tab with the **Switch profile** (palette) icon in the view header. The choice is saved with the tab, and you can return to **Follow default** at any time. Tabs without their own choice follow **Default profile** in the settings.
 4. Move the current terminal into its own window with the **Move this terminal to a new window** icon in the view header. The shell session keeps running.
@@ -133,7 +135,11 @@ This directory is an Obsidian Vault.
 
 ## Installation
 
-> Not yet listed on the Obsidian Community Plugin marketplace.
+### Community Plugins (Recommended)
+
+1. Open **Settings > Community plugins > Browse** in Obsidian.
+2. Search for **Vault Terminal** (or open [the Community Directory listing](https://obsidian.md/plugins?id=vault-terminal-for-ai)).
+3. Click **Install**, then **Enable**.
 
 ### Manual Installation
 
@@ -229,5 +235,5 @@ Vault Terminal is built on open-source software. Full attribution and license te
 - **Terminal UI**: [xterm.js](https://github.com/xtermjs/xterm.js) and its add-ons (MIT)
 - **ANSI rendering / device ID**: [ansi_up](https://github.com/drudru/ansi_up), [node-machine-id](https://github.com/automation-stack/node-machine-id) (MIT)
 - **Windows PTY**: [pywinpty](https://pypi.org/project/pywinpty/) (MIT, installed separately)
-- **Fonts**: not bundled. Downloaded on request from [Nerd Fonts](https://github.com/ryanoasis/nerd-fonts) and [Google Fonts](https://github.com/google/fonts), each under its own license.
+- **Fonts**: not bundled. Downloaded on request from [Nerd Fonts](https://github.com/ryanoasis/nerd-fonts), [Google Fonts](https://github.com/google/fonts), [Noto CJK](https://github.com/notofonts/noto-cjk), [Geist](https://github.com/vercel/geist-font), [D2Coding](https://github.com/naver/d2codingfont), and [Galmuri](https://github.com/quiple/galmuri), each under its own license (see [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)).
 - **Color presets**: values from the MIT-licensed [iTerm2-Color-Schemes](https://github.com/mbadolato/iTerm2-Color-Schemes) collection, credited per theme (Dracula, Nord, Catppuccin, Gruvbox, Solarized, Tokyo Night, and more) in [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md#terminal-color-presets).

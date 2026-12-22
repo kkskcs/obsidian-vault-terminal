@@ -4,7 +4,7 @@
 
 노트와 CLI를 한 화면에서 이어주는 Obsidian 내장 터미널입니다.
 
-[![Obsidian 0.15.4+](https://img.shields.io/badge/Obsidian-0.15.4%2B-7c3aed?logo=obsidian&logoColor=white)](https://obsidian.md)
+[![Obsidian 1.8.7+](https://img.shields.io/badge/Obsidian-1.8.7%2B-7c3aed?logo=obsidian&logoColor=white)](https://obsidian.md)
 [![Platform](https://img.shields.io/badge/Desktop-macOS%20%7C%20Linux%20%7C%20Windows-2563eb)](#런타임-설정-runtime-setup)
 [![License: MIT](https://img.shields.io/badge/License-MIT-16a34a)](./LICENSE)
 
@@ -28,7 +28,7 @@ Obsidian에서 AI를 쓸 때는 별도 채팅 UI를 새로 끼워 넣기보다, 
 - **노트 → 터미널**: 뷰 헤더 아이콘, 명령 팔레트, 우클릭 메뉴(`file-menu` / `editor-menu`), 드래그 앤 드롭으로 셸 이스케이프된 노트 경로, 선택 영역, 전체 본문을 삽입합니다.
 - **터미널 → 노트 (`vault-terminal` 코드블록)**: 드래그 선택한 영역이나 최근 출력을 ANSI 색상과 들여쓰기 그대로 노트에 추가합니다. 캡처한 블록은 원클릭으로 원본 터미널 보기와 순수 텍스트 보기를 전환할 수 있습니다.
 - **클릭 가능한 `[[위키링크]]` & 파일 경로**: 출력된 `[[wikilink]]`는 Obsidian 테마의 `--link-color` / `--link-color-hover` 색상으로 실시간 강조되며 클릭 시 Obsidian에서 바로 열립니다. 볼트 외부 파일 경로는 OS 기본 앱으로 열립니다.
-- **폰트 & 테마**: Nerd Font 및 모노스페이스 폰트 1클릭 다운로드, 37종 기본 컬러 프리셋, Obsidian 배경색 동기화(`Match Obsidian background`)를 지원합니다.
+- **폰트 & 테마**: 20종 모노스페이스·Nerd Font·CJK 폰트 1클릭 다운로드 및 폴백 폰트 조합, 37종 기본 컬러 프리셋, Obsidian 배경색 동기화(`Match Obsidian background`)를 지원합니다.
 - **동기화를 고려한 기기별 런타임**: macOS, Linux, Windows(`pywinpty`)용 Python PTY 백엔드를 사용하며, Python 경로는 기기별(`machineId`)로, 기본 셸은 OS별로 따로 저장합니다.
 
 ## 단계별 사용법
@@ -46,8 +46,10 @@ Obsidian에서 AI를 쓸 때는 별도 채팅 UI를 새로 끼워 넣기보다, 
 
 1. 왼쪽 리본의 **Terminal** 아이콘 클릭, 명령 팔레트(`Cmd/Ctrl+P`)에서 **Open Vault Terminal** 실행, 또는 파일 탐색기 폴더 우클릭 → **Open terminal here**를 선택합니다.
 2. 탭 헤더의 상태 점으로 진행 상황을 바로 확인할 수 있습니다:
-   - **깜박이는 초록 점**: 명령어나 AI 에이전트가 출력을 스트리밍 중입니다.
-   - **주황 점**: 다른 노트를 보는 동안 백그라운드 터미널의 출력이 완료되었습니다 (해당 탭으로 돌아오면 자동으로 사라집니다).
+   - **초록 점**: 현재 활성 터미널 탭 (고정).
+   - **회색 점**: 비활성 대기 탭.
+   - **깜박이는 주황 점**: 백그라운드 터미널에서 명령어나 AI 에이전트가 출력을 스트리밍 중입니다.
+   - **고정 주황 점**: 다른 노트를 보는 동안 백그라운드 터미널의 출력이 완료되었습니다 (해당 탭으로 돌아오면 자동으로 사라집니다).
 3. 터미널 탭에 마우스를 올리면 상태 요약 카드(**Status**, **Title**, **Path**, **Shell**, **Profile**)가 표시됩니다.
 
 ### 3. 노트 컨텍스트를 터미널로 보내기 (`Note → Terminal`)
@@ -74,7 +76,7 @@ Obsidian에서 AI를 쓸 때는 별도 채팅 UI를 새로 끼워 넣기보다, 
 
 ### 5. 폰트, 테마 & 프로필 커스터마이징
 
-1. **설정 > Vault Terminal > General**에서 **System / Obsidian default**를 선택하거나 7종의 모노스페이스/Nerd Font(JetBrains Mono NF, Fira Code NF, CaskaydiaCove NF, MesloLGS NF, Hack NF, IBM Plex Mono, Nanum Gothic Coding)를 원클릭으로 다운로드할 수 있습니다.
+1. **설정 > Vault Terminal > General**에서 **System / Obsidian default**를 선택하거나 20종의 모노스페이스·Nerd Font·CJK 폰트(JetBrains Mono NF, Fira Code NF, CaskaydiaCove NF, MesloLGS NF, Hack NF, Iosevka NF, Victor Mono NF, IBM Plex Mono, Geist Mono, D2Coding, Nanum Gothic Coding, Galmuri11, Noto Sans Mono, BIZ UDGothic, Noto Sans Mono CJK SC/TC 등)를 원클릭으로 다운로드할 수 있습니다. 주 폰트에 없는 글자(한글, CJK 등)를 보완하려면 **Fallback font**를 함께 지정할 수 있습니다 (`JetBrains Mono NF` + `D2Coding`/`Nanum Gothic Coding`, `Terminess NF` + `Galmuri11` 등 조합 가능).
 2. **설정 > Vault Terminal > Profile**에서 37종 프리셋을 고르거나 ANSI 16색을 직접 편집하고 **Match Obsidian background**를 켤 수 있습니다.
 3. 뷰 헤더의 **Switch profile** (팔레트 아이콘)로 현재 탭의 프로필만 따로 바꿀 수 있습니다. 선택은 탭에 저장되며, 언제든 **Follow default**로 되돌릴 수 있습니다. 별도로 지정하지 않은 탭은 설정의 **Default profile**을 따릅니다.
 4. 뷰 헤더의 **Move this terminal to a new window** 아이콘으로 실행 중인 셸 세션을 끊지 않고 새 창으로 분리할 수 있습니다.
@@ -133,7 +135,11 @@ This directory is an Obsidian Vault.
 
 ## 설치
 
-> Obsidian 커뮤니티 플러그인 디렉토리에 등록 심사 중입니다.
+### 커뮤니티 플러그인에서 설치 (권장)
+
+1. Obsidian에서 **설정 > 커뮤니티 플러그인 > 탐색**을 엽니다.
+2. **Vault Terminal**을 검색하거나 [커뮤니티 디렉토리 페이지](https://obsidian.md/plugins?id=vault-terminal-for-ai)에서 엽니다.
+3. **설치** 후 **활성화**합니다.
 
 ### 수동 설치
 
@@ -229,5 +235,5 @@ Vault Terminal은 아래 오픈소스 소프트웨어를 기반으로 만들어�
 - **터미널 UI**: [xterm.js](https://github.com/xtermjs/xterm.js) 및 애드온 (MIT)
 - **ANSI 렌더링 / 기기 ID**: [ansi_up](https://github.com/drudru/ansi_up), [node-machine-id](https://github.com/automation-stack/node-machine-id) (MIT)
 - **Windows PTY**: [pywinpty](https://pypi.org/project/pywinpty/) (MIT, 별도 설치)
-- **폰트**: 플러그인에 번들되지 않으며, 요청 시 [Nerd Fonts](https://github.com/ryanoasis/nerd-fonts) 및 [Google Fonts](https://github.com/google/fonts)에서 각 라이선스 하에 내려받습니다.
+- **폰트**: 플러그인에 번들되지 않으며, 요청 시 [Nerd Fonts](https://github.com/ryanoasis/nerd-fonts), [Google Fonts](https://github.com/google/fonts), [Noto CJK](https://github.com/notofonts/noto-cjk), [Geist](https://github.com/vercel/geist-font), [D2Coding](https://github.com/naver/d2codingfont), [Galmuri](https://github.com/quiple/galmuri)에서 각 라이선스 하에 내려받습니다 (자세한 출처는 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) 참고).
 - **컬러 프리셋**: MIT 라이선스 [iTerm2-Color-Schemes](https://github.com/mbadolato/iTerm2-Color-Schemes)의 값을 사용했으며, 테마별 원작자 정보는 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md#terminal-color-presets)에 표기되어 있습니다.
