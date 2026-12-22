@@ -1,6 +1,6 @@
 {
   "name": "obsidian-vault-terminal",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Obsidian plugin: embedded terminal with action buttons and path-link conversion",
   "main": "dist/main.js",
   "scripts": {
