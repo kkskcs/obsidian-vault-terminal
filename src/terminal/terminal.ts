@@ -53,6 +53,7 @@ export class TerminalView extends ItemView {
   private searchAddon: SearchAddon | null = null;
   private webglAddon: WebglAddon | null = null;
   private xtermEl: HTMLElement | null = null;
+  private xtermHostEl: HTMLElement | null = null;
   private searchBarEl: HTMLElement | null = null;
   private searchInputEl: HTMLInputElement | null = null;
   private ptyManager: PtyManager;
@@ -202,6 +203,8 @@ export class TerminalView extends ItemView {
 
     const xtermEl = container.createDiv({ cls: 'vault-terminal-xterm' });
     this.xtermEl = xtermEl;
+    const xtermHostEl = xtermEl.createDiv({ cls: 'vault-terminal-xterm-host' });
+    this.xtermHostEl = xtermHostEl;
 
     this.fitAddon = new FitAddon();
     this.searchAddon = new SearchAddon();
@@ -243,7 +246,7 @@ export class TerminalView extends ItemView {
       this.dynamicTitle = title.trim();
       updateLeafHeader(this.leaf);
     });
-    this.terminal.open(xtermEl);
+    this.terminal.open(xtermHostEl);
     xtermEl.style.background = resolvedBg;
     try {
       this.webglAddon = new WebglAddon();
@@ -458,7 +461,7 @@ export class TerminalView extends ItemView {
     this.resizeObserver = new ResizeObserver(() => {
       this.scheduleFitAndResizePty();
     });
-    this.resizeObserver.observe(xtermEl);
+    this.resizeObserver.observe(xtermHostEl);
   }
 
   async onClose(): Promise<void> {
@@ -475,6 +478,8 @@ export class TerminalView extends ItemView {
     this.resizeObserver?.disconnect();
     this.ptyManager.kill();
     this.terminal?.dispose();
+    this.xtermHostEl = null;
+    this.xtermEl = null;
   }
 
   sendToTerminal(text: string, options?: { paste?: boolean }): void {
@@ -618,7 +623,8 @@ export class TerminalView extends ItemView {
   }
 
   private fitAndResizePty(): void {
-    if (!this.terminal || !this.fitAddon) return;
+    if (!this.terminal || !this.fitAddon || !this.xtermHostEl) return;
+    if (this.xtermHostEl.clientWidth === 0 || this.xtermHostEl.clientHeight === 0) return;
 
     this.fitAddon.fit();
     this.ptyManager.resize(this.terminal.cols, this.terminal.rows);

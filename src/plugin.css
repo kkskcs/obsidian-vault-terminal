@@ -3,6 +3,8 @@
   flex-direction: column;
   height: 100%;
   width: 100%;
+  min-height: 0;
+  box-sizing: border-box;
   overflow: hidden;
 }
 
@@ -44,11 +46,25 @@
 
 .vault-terminal-xterm {
   flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
   overflow: hidden;
   position: relative;
   isolation: isolate;
   padding: 6px 8px;
   box-sizing: border-box;
+}
+
+.vault-terminal-xterm-host {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  position: relative;
+  overflow: hidden;
 }
 
 .vault-terminal-xterm .xterm {
